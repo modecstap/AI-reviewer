@@ -4,7 +4,7 @@ import logging
 import pytest
 
 from ai_reviewer.article import ArticleText, Chapter, ChapterName
-from ai_reviewer.report import ReportError, ReportFactory
+from ai_reviewer.report import ReportError, ReportFactory, WriteStrategyFactory
 from ai_reviewer.run_dir import RunDir, RunDirReadError
 from ai_reviewer.splitter import NO_HEADING
 
@@ -14,7 +14,7 @@ def write_report(run_dir):
     report = ReportFactory().from_claims(
         run_dir.read_article(), run_dir.read_claims()
     )
-    report.write(run_dir.json_write_strategy())
+    report.write(WriteStrategyFactory().json(run_dir.path))
     return run_dir.path / "report.json"
 
 

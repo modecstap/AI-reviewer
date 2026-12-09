@@ -7,7 +7,7 @@ from ai_reviewer.ai_pool import AIPool, AgentStatus, NoAgentsError
 from ai_reviewer.ai_pool.cursor import CursorAgentFactory
 from ai_reviewer.brief import PromptBuilder, PropertyDocsError
 from ai_reviewer.properties import AgentDefinitionID, PropertyCatalog
-from ai_reviewer.report import ReportFactory
+from ai_reviewer.report import ReportFactory, WriteStrategyFactory
 from ai_reviewer.report.printer import RUSSIAN_LABELS, ReportLabels, ReportPrinter
 from ai_reviewer.run_dir import RunDir, RunDirs
 
@@ -29,6 +29,7 @@ class ReviewRun:
         self._run_dirs = RunDirs()
         self._prompt_builder = PromptBuilder()
         self._report_factory = ReportFactory()
+        self._write_strategy_factory = WriteStrategyFactory()
         self._report_printer = ReportPrinter()
 
     def run(self, text: str, output_dir: Path) -> RunDir:
@@ -58,9 +59,10 @@ class ReviewRun:
         report = self._report_factory.from_claims(
             run_dir.read_article(), run_dir.read_claims()
         )
-        report.write(run_dir.json_write_strategy())
-        report.write(run_dir.printed_write_strategy(
-            self._report_printer, labels
+        strategies = self._write_strategy_factory
+        report.write(strategies.json(run_dir.path))
+        report.write(strategies.printed(
+            self._report_printer, labels, run_dir.path
         ))
         return run_dir
 

@@ -5,11 +5,6 @@ from ai_reviewer.ai_pool import AgentStatus
 from ai_reviewer.article import MarkedArticle
 from ai_reviewer.claims import Claim
 from ai_reviewer.properties import AgentDefinitionID
-from ai_reviewer.report import Strategy
-from ai_reviewer.report.printer import ReportLabels, ReportPrinter
-from ai_reviewer.report.writing import JsonStrategy, PrintedStrategy
-
-from .files import REPORT_FILE
 from .layout import RunDirs
 from .property_file import PropertyFile
 from .reader import RunDirReader
@@ -113,20 +108,3 @@ class RunDir:
         :return: the file text
         """
         return self._reader.read_report_text(self._path)
-
-    def json_write_strategy(self) -> Strategy:
-        """Write strategy for ``report.json`` in this run dir."""
-        return JsonStrategy(self._path / REPORT_FILE)
-
-    def printed_write_strategy(
-        self, printer: ReportPrinter, labels: ReportLabels
-    ) -> Strategy:
-        """
-        Write strategy for HTML, CSS and PDF in this run dir.
-
-        :param printer: renders chapters to HTML, CSS and PDF
-        :param labels: labels of the report language with catalog names
-
-        :return: strategy that writes the three printed files
-        """
-        return PrintedStrategy(printer, labels, self._path)

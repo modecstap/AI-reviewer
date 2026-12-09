@@ -9,7 +9,13 @@ import pytest
 from ai_reviewer.article import ArticleText, Chapter, ChapterName, ParagraphID
 from ai_reviewer.claims import Claim, Place
 from ai_reviewer.properties import AgentDefinitionID, PropertyCatalog
-from ai_reviewer.report import ReportChapter, ReportFactory, ReportFormatError, ReportParagraph
+from ai_reviewer.report import (
+    ReportChapter,
+    ReportFactory,
+    ReportFormatError,
+    ReportParagraph,
+    WriteStrategyFactory,
+)
 from ai_reviewer.report.printer import ENGLISH_LABELS, RUSSIAN_LABELS, ReportPrinter
 from ai_reviewer.report.printer.claim_pages import ClaimPagesRenderer
 from ai_reviewer.report.printer.pdf import ParagraphPageBreaks, PdfRenderer
@@ -288,8 +294,9 @@ def test_printed_strategy_writes_files(tmp_path):
         run_dir.read_report_text(), run_dir.read_article()
     )
     stub = _PrinterStub()
-    report.write(run_dir.printed_write_strategy(stub, RU))
-    report.write(run_dir.printed_write_strategy(stub, RU))
+    strategies = WriteStrategyFactory()
+    report.write(strategies.printed(stub, RU, run_dir.path))
+    report.write(strategies.printed(stub, RU, run_dir.path))
 
     assert (run_dir.path / "report.html").read_text(encoding="utf-8") == "<p>ж</p>"
     assert (run_dir.path / "report.css").read_text(encoding="utf-8") == "/* ж */"

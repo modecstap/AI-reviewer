@@ -7,7 +7,7 @@ from .entities import ReportChapter, ReportParagraph
 from .errors import ReportError, ReportFormatError
 from .document import Report
 from .factory import ReportFactory
-from .writing import Strategy
+from .writing import Strategy, WriteStrategyFactory
 
 __all__ = [
     "Report",
@@ -17,4 +17,5 @@ __all__ = [
     "ReportFormatError",
     "ReportParagraph",
     "Strategy",
+    "WriteStrategyFactory",
 ]
