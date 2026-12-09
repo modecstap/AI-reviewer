@@ -105,8 +105,8 @@ def test_content_order_and_escaping(tmp_path):
     assert "Всего претензий" in statistics and "<strong>3</strong>" in statistics
     assert "caution" not in html and "structure" not in html and "Претензии по свойствам" not in html
     assert "Проблема" in html
-    assert "<li>1. Гипотеза подана как установленный факт</li>" in chapters and "<li>Order</li>" in chapters
-    assert html.count("Типы") == 2 and "Корректировки" not in html and "fix c1" not in html
+    assert "Типы" not in chapters
+    assert "Корректировки" not in html and "fix c1" not in html
 
 
 def test_english_labels_keep_data(tmp_path):
@@ -115,7 +115,8 @@ def test_english_labels_keep_data(tmp_path):
     assert 'lang="en"' in html and "October 9, 2026" in html and "Problem" in html
     assert "Проблема" not in html and "Claims by property" not in html
     assert "Введение" in html and "&lt;b&gt;" in html and "c1 problem" in html
-    assert '<span class="property">caution</span>' in html and "<li>1. Hedging</li>" in html
+    assert '<span class="property">caution</span>' in html
+    assert "<li>1. Hedging</li>" not in html[html.index('class="chapter"'):]
     assert "Statistics" in html and ">Total<" in html
 
 
@@ -127,9 +128,8 @@ def render_paragraph(text, claims, labels=RU):
 
 
 @pytest.mark.parametrize("labels, expected", [
-    (RU, ["<li>2. Нарушение управления</li>", "<li>99. Odd</li>", "<li>Bare</li>",
-          'class="property">Грамотность<', 'class="property">unknown<']),
-    (EN, ["<li>2. Incorrect government</li>", 'class="property">literacy<']),
+    (RU, ['class="property">Грамотность<', 'class="property">unknown<']),
+    (EN, ['class="property">literacy<']),
 ])
 def test_names_fallback(labels, expected):
     types = [{"number": 2, "name": "Incorrect government"}, {"number": "99", "name": "Odd"}, {"name": "Bare"}]
@@ -141,6 +141,27 @@ def test_names_fallback(labels, expected):
     html = render_paragraph("t", claims, labels)
 
     assert all(part in html for part in expected)
+
+
+def test_claim_pages_omit_types():
+    types = [
+        {"number": 2, "name": "Incorrect government"},
+        {"number": "99", "name": "Odd"},
+        {"name": "Bare"},
+    ]
+    claims = {
+        AgentDefinitionID("literacy"): [claim(types=types)],
+        AgentDefinitionID("unknown"): [claim()],
+    }
+
+    html = render_paragraph("t", claims)
+
+    assert "Типы" not in html and "Types" not in html
+    assert 'ul class="types"' not in html
+    assert all(absent not in html for absent in [
+        "Incorrect government", "Нарушение управления", "Odd", "Bare",
+    ])
+    assert 'class="property">Грамотность<' in html
 
 
 def test_quote_highlights():
@@ -288,6 +309,21 @@ def test_css():
     assert fonts and all((STYLESHEET.parent / font).is_file() for font in fonts)
 
 
+def test_claim_pages_styles():
+    css = printer.css()
+    claim_pages = css.split("/* Claim pages */", 1)[1]
+    root = re.search(r"\.ai-reviewer-report \{([^}]+)\}", css).group(1)
+    text = re.search(r"\.paragraph-text \.text \{([^}]+)\}", claim_pages).group(1)
+    claims = re.search(r"\.claims \{([^}]+)\}", claim_pages).group(1)
+    claim = re.search(r"\n\.ai-reviewer-report \.claim \{([^}]+)\}", claim_pages).group(1)
+
+    assert "font-size: 10pt;" in root and "font-size: 11pt;" not in root
+    assert "text-align: justify;" in text
+    assert "columns: 2;" in claims
+    assert "display: table" not in claim_pages
+    assert "border-top" not in claim
+
+
 def test_pdf(tmp_path):
     html = printer.html(sample_report(tmp_path), RU)
 
@@ -332,6 +368,29 @@ def make_chapter(name, sizes):
     ) for n, (lines, claims) in enumerate(sizes, start=1)])
 
 
+def test_claims_layout_two_columns():
+    claims = {
+        AgentDefinitionID("caution"): [claim(problem=f"COL{i}") for i in range(6)]
+    }
+    html = (
+        '<div class="ai-reviewer-report">'
+        + render_paragraph("source text", claims)
+        + "</div>"
+    )
+    markers = {f"COL{i}" for i in range(6)}
+    xs = [
+        box.position_x
+        for page in PdfRenderer(STYLESHEET).document(html, printer.css()).pages
+        for box in page._page_box.descendants()
+        if getattr(box, "text", None) in markers
+    ]
+    mid = sorted(xs)[len(xs) // 2]
+
+    assert len(xs) == 6
+    assert sum(x < mid for x in xs) >= 2
+    assert sum(x >= mid for x in xs) >= 2
+
+
 def test_paragraph_page_breaks():
     chapters = [make_chapter("A", [(10, 1), (20, 1), (30, 1), (3, 15), (80, 1)]), make_chapter("B", [(80, 1)])]
     html = '<div class="ai-reviewer-report">' + ClaimPagesRenderer().render(chapters, RU) + "</div>"
@@ -347,9 +406,9 @@ def test_paragraph_page_breaks():
         return anchors[ParagraphPageBreaks.text_end_id(chapter, position)][0]
 
     assert start(1, 3)[0] == end_page(1, 2) + 1 == end_page(1, 3)
-    assert start(1, 4)[0] == end_page(1, 3)
-    assert start(1, 5)[1] == start(1, 3)[1] and end_page(1, 5) > start(1, 5)[0]
-    assert start(2, 1)[1] > start(1, 3)[1] and end_page(2, 1) > start(2, 1)[0]
+    assert end_page(1, 4) == start(1, 4)[0]
+    assert start(1, 4)[1] > start(1, 5)[1] and end_page(1, 5) > start(1, 5)[0]
+    assert start(2, 1)[1] > start(1, 5)[1] and end_page(2, 1) > start(2, 1)[0]
 
 
 class _PrinterStub:

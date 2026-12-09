@@ -1,6 +1,6 @@
 from html import escape
 
-from ai_reviewer.claims import Claim, ClaimType
+from ai_reviewer.claims import Claim
 from ai_reviewer.properties import AgentDefinitionID
 
 from .. import ReportChapter, ReportParagraph
@@ -61,7 +61,7 @@ class ClaimPagesRenderer:
         labels: ReportLabels,
     ) -> str:
         """
-        Render one paragraph: its text on the left, its claims on the right.
+        Render one paragraph: full-width source text above two-column claims.
 
         :param paragraph: paragraph to render
         :param block_id: id of the paragraph block
@@ -133,7 +133,7 @@ class ClaimPagesRenderer:
         labels: ReportLabels,
     ) -> str:
         """
-        Render one claim with its heading and non-empty blocks.
+        Render one claim: heading, problem, quote, corrections. Types omitted.
 
         :param property_id: property id as in ``report.json``
         :param ordinal: number of the claim within its property, from 1
@@ -152,7 +152,6 @@ class ClaimPagesRenderer:
             blocks.append(self._labelled(
                 labels.problem, f'<p class="problem">{problem}</p>'
             ))
-        blocks.append(self._types(property_id, claim.types, labels))
         if claim.quote is not None:
             quote = escape(claim.quote)
             blocks.append(self._labelled(
@@ -160,29 +159,6 @@ class ClaimPagesRenderer:
             ))
         blocks.append(self._corrections(claim.corrections, labels))
         return f'<article class="claim">\n{"".join(blocks)}</article>\n'
-
-    def _types(
-        self, property_id: AgentDefinitionID, types: list[ClaimType],
-        labels: ReportLabels,
-    ) -> str:
-        """
-        Render the types block of a claim.
-
-        :param property_id: property id as in ``report.json``
-        :param types: claim types
-        :param labels: fixed labels in the report language
-
-        :return: the labelled list HTML, or an empty string when no type has
-            a number or a name
-        """
-        texts = [
-            labels.type_caption(property_id, claim_type)
-            for claim_type in types
-        ]
-        items = "".join(f"<li>{escape(text)}</li>" for text in texts if text)
-        if not items:
-            return ""
-        return self._labelled(labels.types, f'<ul class="types">{items}</ul>')
 
     def _corrections(
         self, corrections: list[str], labels: ReportLabels,

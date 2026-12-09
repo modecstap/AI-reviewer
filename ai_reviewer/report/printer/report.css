@@ -57,7 +57,7 @@
   }
   @top-right {
     content: string(heading);
-    font-size: 9pt;
+    font-size: 8pt;
     height: 1cm;
     vertical-align: middle;
     width: 100%;
@@ -84,7 +84,7 @@
   --orange: #fbc847;
   color: var(--black);
   font-family: "Fira Sans", sans-serif;
-  font-size: 11pt;
+  font-size: 10pt;
   font-weight: 300;
   line-height: 1.5;
 }
@@ -95,21 +95,21 @@
   font-weight: 400;
 }
 .ai-reviewer-report h4 {
-  font-size: 13pt;
+  font-size: 11.5pt;
 }
 
 
 /* Title page */
 
 .ai-reviewer-report .title .company {
-  font-size: 15pt;
+  font-size: 13.5pt;
   font-weight: 700;
   margin: 0;
 }
 
 .ai-reviewer-report .title h1 {
   color: var(--orange);
-  font-size: 38pt;
+  font-size: 34.5pt;
   margin: 5cm 0 0;
 }
 
@@ -134,7 +134,7 @@
 
 .ai-reviewer-report .types-table {
   border-collapse: collapse;
-  font-size: 9pt;
+  font-size: 8pt;
   margin: .3cm 0;
   width: 100%;
 }
@@ -163,7 +163,7 @@
 .ai-reviewer-report .legend {
   column-gap: .6cm;
   columns: 2;
-  font-size: 7pt;
+  font-size: 6.5pt;
   line-height: 1.25;
 }
 .ai-reviewer-report .legend-property {
@@ -189,7 +189,7 @@
 .ai-reviewer-report .chapter h2,
 .ai-reviewer-report .statistics h2 {
   color: black;
-  font-size: 28pt;
+  font-size: 25.5pt;
   font-weight: 400;
   margin-top: 0;
   string-set: heading content();
@@ -199,34 +199,26 @@
 .ai-reviewer-report .paragraph-caption,
 .ai-reviewer-report .claim .label {
   border-left: .1cm solid var(--orange);
-  font-size: 9pt;
+  font-size: 8pt;
   font-weight: 400;
   margin: 0 0 .1cm;
   padding-left: .2cm;
 }
 
-/* A table row, not a grid: WeasyPrint shifts a split grid row's right cell
-   above the page content area. */
+/* Block stack for paragraph; multi-column for claims. Avoid grid on split
+   rows (WeasyPrint). */
 .ai-reviewer-report .paragraph {
-  display: table;
   margin-bottom: 1cm;
-  table-layout: fixed;
   width: 100%;
 }
 
-.ai-reviewer-report .paragraph-text,
-.ai-reviewer-report .claims {
-  display: table-cell;
-  vertical-align: top;
-  width: 50%;
-}
-
 .ai-reviewer-report .paragraph-text {
-  padding-right: .5cm;
+  margin-bottom: .5cm;
 }
 
 .ai-reviewer-report .claims {
-  padding-left: .5cm;
+  column-gap: .6cm;
+  columns: 2;
 }
 
 .ai-reviewer-report .paragraph-text .text {
@@ -242,9 +234,8 @@
 }
 
 .ai-reviewer-report .claim {
-  border-top: .25pt solid #c1c1c1;
+  break-inside: avoid;
   margin-bottom: .5cm;
-  padding-top: .25cm;
 }
 
 .ai-reviewer-report .claim h4 {
@@ -254,7 +245,7 @@
 .ai-reviewer-report .claim .ordinal {
   background: var(--orange);
   display: inline-block;
-  font-size: 9pt;
+  font-size: 8pt;
   margin-left: .2cm;
   min-width: .6cm;
   text-align: center;
@@ -264,7 +255,6 @@
   margin: 0 0 .25cm;
 }
 
-.ai-reviewer-report .claim .types,
 .ai-reviewer-report .claim .corrections {
   list-style-type: '– ';
   margin: 0 0 .25cm;
