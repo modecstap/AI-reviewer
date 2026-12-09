@@ -2,6 +2,7 @@ from pathlib import Path
 
 from ai_reviewer.errors import ReviewError
 from ai_reviewer.properties import AgentDefinition
+from ai_reviewer.run_dir import RunDir
 
 
 class PropertyDocsError(ReviewError):
@@ -28,20 +29,19 @@ Do not create or modify any other files.
 class PromptBuilder:
     """Fills the review prompt with the property docs of an agent."""
 
-    def build(
-        self, agent: AgentDefinition, article: Path, output: Path
-    ) -> str:
+    def build(self, agent: AgentDefinition, run_dir: RunDir) -> str:
         """
         Fill the review prompt with the agent's property docs.
 
         :param agent: agent whose docs go into the prompt
-        :param article: annotated article file in the run dir
-        :param output: property findings file for this agent
+        :param run_dir: run dir with ``article.txt`` and the agent output file
 
         :raises PropertyDocsError: when a docs file cannot be read as UTF-8
 
         :return: prompt text
         """
+        article = run_dir.article_file()
+        output = run_dir.property_file(agent.id)
         return PROMPT.format(
             name=agent.id,
             article=article.as_posix(),

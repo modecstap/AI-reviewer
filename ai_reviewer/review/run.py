@@ -5,16 +5,12 @@ from cursor_sdk import ModelParameterValue, ModelSelection
 
 from ai_reviewer.ai_pool import AIPool, AgentStatus, NoAgentsError
 from ai_reviewer.ai_pool.cursor import CursorAgentFactory
-from ai_reviewer.brief import PromptBuilder, PropertyDocsError, PropertyFile
+from ai_reviewer.brief import PromptBuilder, PropertyDocsError
 from ai_reviewer.properties import PropertyCatalog
 from ai_reviewer.report import ReportBuilder
 from ai_reviewer.report.printer import RUSSIAN_LABELS, ReportLabels, ReportPrinter
-from ai_reviewer.run_dir import (
-    PrintedReport,
-    RunDirReader,
-    RunDirs,
-    RunDirWriter,
-)
+from ai_reviewer.run_dir import RunDir, RunDirs
+
 MODEL = ModelSelection(
     id="composer-2.5",
     params=(ModelParameterValue(id="fast", value="false"),),
@@ -32,13 +28,10 @@ class ReviewRun:
         self._agent_factory = CursorAgentFactory(MODEL)
         self._run_dirs = RunDirs()
         self._prompt_builder = PromptBuilder()
-        self._property_file = PropertyFile()
-        self._run_dir_reader = RunDirReader()
         self._report_builder = ReportBuilder()
-        self._run_dir_writer = RunDirWriter()
         self._report_printer = ReportPrinter()
 
-    def run(self, text: str, output_dir: Path) -> Path:
+    def run(self, text: str, output_dir: Path) -> RunDir:
         """
         Run the agents of every catalog property and print their report.
 
@@ -61,13 +54,13 @@ class ReviewRun:
             self._catalog.names(RUSSIAN_LABELS.language)
         )
         run_dir = self.run_agents(self._catalog, text, output_dir)
-        self._write_report(run_dir)
-        self._print_report(run_dir, labels)
+        run_dir.write_report(self._report_builder)
+        run_dir.print_report(self._report_printer, labels)
         return run_dir
 
     def run_agents(
         self, catalog: PropertyCatalog, text: str, output_dir: Path
-    ) -> Path:
+    ) -> RunDir:
         """
         Run the agent of every catalog property on the article.
 
@@ -85,18 +78,18 @@ class ReviewRun:
         run_dir = self._run_dirs.create(output_dir, text)
         prompts, first_docs_error = self._collect_prompts(catalog, run_dir)
         if not prompts:
-            self._run_dirs.remove(run_dir)
+            run_dir.remove()
             if first_docs_error is not None:
                 raise first_docs_error
             raise NoAgentsError("no agents registered")
         launched, statuses = self._execute_agents(prompts, run_dir)
-        self._accept_agent_outputs(run_dir, launched, statuses)
+        run_dir.accept_agent_outputs(launched, statuses)
         return run_dir
 
     def _collect_prompts(
         self,
         catalog: PropertyCatalog,
-        run_dir: Path,
+        run_dir: RunDir,
     ) -> tuple[dict[str, str], PropertyDocsError | None]:
         """
         Build review prompts for every catalog property that has readable docs.
@@ -111,9 +104,7 @@ class ReviewRun:
         for definition in catalog.agents():
             try:
                 prompts[definition.id] = self._prompt_builder.build(
-                    definition,
-                    self._run_dirs.article_file(run_dir),
-                    self._run_dirs.property_file(run_dir, definition.id),
+                    definition, run_dir
                 )
             except PropertyDocsError as error:
                 logger.warning("agent %s failed: %s", definition.id, error)
@@ -124,7 +115,7 @@ class ReviewRun:
     def _execute_agents(
         self,
         prompts: dict[str, str],
-        run_dir: Path,
+        run_dir: RunDir,
     ) -> tuple[list[str], dict[str, AgentStatus]]:
         """
         Start every prepared agent and wait for the pool to finish.
@@ -138,63 +129,9 @@ class ReviewRun:
         launched: list[str] = []
         for agent_id, prompt in prompts.items():
             pool.add_agent(
-                self._agent_factory.create(agent_id, prompt, run_dir)
+                self._agent_factory.create(
+                    agent_id, prompt, run_dir.path
+                )
             )
             launched.append(agent_id)
         return launched, pool.execute().statuses
-
-    def _accept_agent_outputs(
-        self,
-        run_dir: Path,
-        launched: list[str],
-        statuses: dict[str, AgentStatus],
-    ) -> None:
-        """
-        Keep property files only for agents that succeeded and passed checks.
-
-        :param run_dir: run dir with agent output files
-        :param launched: property ids that were started
-        :param statuses: per-agent run statuses from the pool
-        """
-        for agent_id in launched:
-            path = self._run_dirs.property_file(run_dir, agent_id)
-            status = statuses[agent_id]
-            if not status.ok:
-                self._property_file.remove(path)
-                continue
-            reason = self._property_file.check(path)
-            if reason is not None:
-                logger.warning("agent %s failed: %s", agent_id, reason)
-                self._property_file.remove(path)
-
-    def _write_report(self, run_dir: Path) -> None:
-        """
-        Build ``report.json`` from the property files of the run dir.
-
-        :param run_dir: run dir ``<output_dir>/<N>/``
-
-        :raises RunDirReadError: when the run dir cannot be read
-        :raises RunDirWriteError: when ``report.json`` cannot be written
-        """
-        chapters = self._report_builder.build(
-            self._run_dir_reader.read_article(run_dir),
-            self._run_dir_reader.read_claims(run_dir),
-        )
-        self._run_dir_writer.write_report(run_dir, chapters)
-
-    def _print_report(self, run_dir: Path, labels: ReportLabels) -> None:
-        """
-        Print ``report.json`` of the run dir as HTML, CSS and PDF files.
-
-        :param run_dir: run dir ``<output_dir>/<N>/``
-        :param labels: labels of the report language with catalog names
-
-        :raises RunDirReadError: when the run dir files cannot be read
-        :raises ReportError: when the report is invalid or cannot be printed
-        :raises RunDirWriteError: when a printed file cannot be written
-        """
-        chapters = self._run_dir_reader.read_report(run_dir)
-        html = self._report_printer.html(chapters, labels)
-        css = self._report_printer.css()
-        printed = PrintedReport(html, css, self._report_printer.pdf(html, css))
-        self._run_dir_writer.write_printed(run_dir, printed)

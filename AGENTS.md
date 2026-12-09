@@ -20,10 +20,10 @@ Python ≥ 3.12; run from repo root.
 - `ai_reviewer/splitter/` — `.docx` → chapters.
 - `ai_reviewer/properties/` — catalog of `properties/`: agent definitions, type numbers, translations.
 - `ai_reviewer/claims/` — `Claim` and the `<property>.json` parser.
-- `ai_reviewer/brief/` — review prompt from `AgentDefinition` and run-dir paths; accept `<id>.json` after the pool (`ClaimsParser`).
+- `ai_reviewer/brief/` — review prompt from `AgentDefinition` and a `RunDir` handle.
 - `ai_reviewer/ai_pool/` — abstract agent and parallel `execute`; `cursor/` factory builds one Cursor agent per id (own bridge, `CURSOR_API_KEY`). No prompt assembly, no claims parse, no numbered run dir.
 - `ai_reviewer/report/` — builds the report and owns the `report.json` format; `printer/` renders it as HTML/CSS/PDF.
-- `ai_reviewer/run_dir/` — run dir files: numbering, reading, writing `report.json` and the printed files.
+- `ai_reviewer/run_dir/` — `RunDir` session, numbering, `PropertyFile`, reading and writing `report.json` and the printed files.
 - `tests/` — pytest tests; `tests/data/` — sample articles.
 - `properties/<property>/instruction.md` — prompt for the review agent of that property; `reference.md` — the property's criteria handbook the instruction relies on. One dir per property; the dir name is the property id: `<output_dir>/<N>/<id>.json`, the `report.json` key and the key in `properties/translation/<lang>.json`. `translation/` is not a property.
 - `.agents/docs/` — agent-facing docs (index below).

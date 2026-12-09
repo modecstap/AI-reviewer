@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 import shutil
 from pathlib import Path
@@ -11,7 +13,7 @@ logger = logging.getLogger(__name__)
 class RunDirs:
     """Creates, removes and names the files of numbered run dirs."""
 
-    def create(self, output_dir: Path, article: str) -> Path:
+    def create(self, output_dir: Path, article: str) -> RunDir:
         """
         Create the run dir after the highest numbered one, with the article.
 
@@ -23,20 +25,24 @@ class RunDirs:
         :raises RunDirWriteError: when the output dir cannot be listed, or
             the run dir or ``article.txt`` cannot be written
 
-        :return: the new run dir ``<output_dir>/<N>/``
+        :return: handle of the new run dir ``<output_dir>/<N>/``
         """
-        run_dir = self._next_run_dir(output_dir)
+        run_dir_path = self._next_run_dir(output_dir)
         try:
-            run_dir.mkdir(parents=True)
+            run_dir_path.mkdir(parents=True)
         except OSError as error:
-            raise RunDirWriteError(f"cannot create {run_dir}: {error}") from error
-        path = self.article_file(run_dir)
+            raise RunDirWriteError(
+                f"cannot create {run_dir_path}: {error}"
+            ) from error
+        path = self.article_file(run_dir_path)
         try:
             path.write_text(article, encoding="utf-8", newline="")
         except OSError as error:
-            self.remove(run_dir)
+            self.remove(run_dir_path)
             raise RunDirWriteError(f"cannot write {path}: {error}") from error
-        return run_dir
+        from .session import RunDir
+
+        return RunDir(run_dir_path, layout=self)
 
     def remove(self, run_dir: Path) -> None:
         """

@@ -28,7 +28,7 @@ class ReviewCommandLine:
         except ReviewError as error:
             print(f"error: {error}", file=sys.stderr)
             return 1
-        print(run_dir)
+        print(run_dir.path)
         return 0
 
     @staticmethod

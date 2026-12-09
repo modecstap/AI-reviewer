@@ -1,7 +1,8 @@
 import pytest
 
-from ai_reviewer.brief import PromptBuilder, PropertyDocsError, PropertyFile
+from ai_reviewer.brief import PromptBuilder, PropertyDocsError
 from ai_reviewer.properties import AgentDefinition
+from ai_reviewer.run_dir import RunDir, PropertyFile
 
 
 def make_property(tmp_path, name, reference=True):
@@ -20,19 +21,18 @@ def make_property(tmp_path, name, reference=True):
 
 
 def test_prompt_markers_and_posix_paths(tmp_path):
-    run_dir = tmp_path / "run"
-    run_dir.mkdir()
-    article = run_dir / "article.txt"
-    output = run_dir / "alpha.json"
-    article.write_text("text", encoding="utf-8")
+    run_path = tmp_path / "run"
+    run_path.mkdir()
+    (run_path / "article.txt").write_text("text", encoding="utf-8")
     agent = make_property(tmp_path, "alpha")
+    run_dir = RunDir(run_path)
 
-    prompt = PromptBuilder().build(agent, article, output)
+    prompt = PromptBuilder().build(agent, run_dir)
 
     assert "IO-MARKER" in prompt
     assert "INSTR-alpha" in prompt
     assert "REF-alpha" in prompt
-    posix = run_dir.as_posix()
+    posix = run_path.as_posix()
     assert f"file {posix}/article.txt." in prompt
     assert f"file {posix}/alpha.json," in prompt
 
@@ -46,10 +46,10 @@ def test_build_docs_failure_raises_property_docs_error(tmp_path, broken):
     agent = make_property(tmp_path, "prop", reference=broken != "missing_reference")
     if broken == "bad_utf8":
         agent.instruction.write_bytes(b"\xff")
+    run_path = tmp_path / "run"
+    run_path.mkdir()
     with pytest.raises(PropertyDocsError) as error:
-        PromptBuilder().build(
-            agent, tmp_path / "article.txt", tmp_path / "prop.json"
-        )
+        PromptBuilder().build(agent, RunDir(run_path))
     assert str(error.value).startswith("cannot read property docs: ")
 
 

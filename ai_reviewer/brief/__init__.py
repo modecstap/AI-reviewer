@@ -1,6 +1,5 @@
-"""Review prompt from property docs and acceptance of property output files."""
+"""Review prompt from property docs."""
 
-from .output import PropertyFile
 from .prompt import PROMPT, PromptBuilder, PropertyDocsError
 
-__all__ = ["PROMPT", "PromptBuilder", "PropertyDocsError", "PropertyFile"]
+__all__ = ["PROMPT", "PromptBuilder", "PropertyDocsError"]
