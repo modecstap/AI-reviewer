@@ -11,6 +11,7 @@ RUSSIAN_LABELS = ReportLabels(
     problem="Проблема",
     types="Типы",
     quote="Цитата",
+    corrections="Корректировки",
     months=(
         "января",
         "февраля",
@@ -39,6 +40,7 @@ ENGLISH_LABELS = ReportLabels(
     problem="Problem",
     types="Types",
     quote="Quote",
+    corrections="Corrections",
     months=(
         "January",
         "February",

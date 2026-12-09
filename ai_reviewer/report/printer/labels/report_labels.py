@@ -20,6 +20,7 @@ class ReportLabels:
     problem: str
     types: str
     quote: str
+    corrections: str
     months: tuple[str, ...]
     date_pattern: str
     names: PropertyNames = field(default_factory=PropertyNames)
