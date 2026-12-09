@@ -44,7 +44,11 @@ def test_groups_and_orders(tmp_path):
         tmp_path,
         [(NO_HEADING, 2), ("Введение", 3), ("Пусто", 0), ("Итоги", 1)],
         structure=[claim("Итоги", 1, "s1"), claim("Введение", 3, "s2")],
-        caution=[claim("Введение", 3, "c1"), claim("Введение", 3, "c2"), claim("Введение", 1, "c3", confidence=0.5)],
+        caution=[
+            claim("Введение", 3, "c1"),
+            claim("Введение", 3, "c2"),
+            claim("Введение", 1, "c3", confidence=0.5, corrections=["fix"]),
+        ],
         literacy=[],
     )
 
@@ -54,7 +58,7 @@ def test_groups_and_orders(tmp_path):
     assert path == run_dir / "report.json"
     assert report == [
         {"chapter": "Введение", "claims": [
-            {"paragraph": 1, "caution": [{"quote": "c3", "confidence": 0.5}]},
+            {"paragraph": 1, "caution": [{"quote": "c3", "confidence": 0.5, "corrections": ["fix"]}]},
             {"paragraph": 3, "caution": [{"quote": "c1"}, {"quote": "c2"}], "structure": [{"quote": "s2"}]},
         ]},
         {"chapter": "Итоги", "claims": [{"paragraph": 1, "structure": [{"quote": "s1"}]}]},

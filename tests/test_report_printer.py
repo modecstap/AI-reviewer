@@ -141,6 +141,34 @@ def test_quote_highlights():
     assert '<blockquote class="quote">&lt;b&gt; &amp;</blockquote>' in html
 
 
+def test_corrections_printing():
+    with_corrections = claim(
+        quote="src quote",
+        problem="p",
+        corrections=["a", "b <i>"],
+    )
+    html_ru = render_paragraph("t", {AgentDefinitionID("caution"): [with_corrections]})
+    assert "Корректировки" in html_ru
+    assert 'ul class="corrections"' in html_ru
+    assert "<li>a</li>" in html_ru and "<li>b &lt;i&gt;</li>" in html_ru
+    assert html_ru.index("src quote") < html_ru.index("Корректировки")
+
+    html_en = render_paragraph(
+        "t", {AgentDefinitionID("caution"): [with_corrections]}, EN,
+    )
+    assert "Corrections" in html_en and "Корректировки" not in html_en
+
+    def html_for(**fields):
+        c = claim(quote="q", problem="p", **fields)
+        return render_paragraph("t", {AgentDefinitionID("caution"): [c]})
+
+    assert "Корректировки" not in html_for(corrections=[])
+    assert "Корректировки" not in html_for()
+    assert "Корректировки" not in html_for(corrections="x")
+    mixed = html_for(corrections=[1, None, "only"])
+    assert "Корректировки" in mixed and mixed.count("<li>") == 1 and "<li>only</li>" in mixed
+
+
 def test_empty_report(tmp_path):
     html = printer.html(load_report(make_run_dir(tmp_path, [("A", ["a"])], [])), RU)
 
