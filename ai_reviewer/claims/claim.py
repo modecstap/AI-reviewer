@@ -65,6 +65,18 @@ class Claim:
             self._type_of(entry) for entry in types if isinstance(entry, dict)
         ]
 
+    @property
+    def corrections(self) -> list[str]:
+        """
+        Suggested replacements of the quote; drop entries that are not strings.
+
+        :return: corrections in source order; empty when absent or not a list
+        """
+        corrections = self.fields.get("corrections")
+        if not isinstance(corrections, list):
+            return []
+        return [item for item in corrections if isinstance(item, str)]
+
     @classmethod
     def _type_of(cls, item: dict[str, object]) -> ClaimType:
         """
