@@ -27,6 +27,7 @@ packages = [
     "ai_reviewer.report.printer.statistics",
     "ai_reviewer.report.printer.pdf",
     "ai_reviewer.run_dir",
+    "ai_reviewer.review",
 ]
 
 [tool.setuptools.package-data]

@@ -1,37 +1,17 @@
 import argparse
-import logging
 import sys
 from pathlib import Path
 
-from cursor_sdk import ModelParameterValue, ModelSelection
-
-from ai_reviewer.ai_pool import AIPool, NoAgentsError, PoolStartError
+from ai_reviewer.ai_pool import PoolStartError
 from ai_reviewer.ai_pool.cursor import CursorAgentFactory, MissingApiKeyError
-from ai_reviewer.brief import PromptBuilder, PropertyDocsError, PropertyFile
-from ai_reviewer.article import ArticleText
+from ai_reviewer.brief import PropertyDocsError
 from ai_reviewer.properties import PropertyCatalog, PropertyCatalogError
-from ai_reviewer.report import ReportBuilder, ReportError
-from ai_reviewer.report.printer import (
-    RUSSIAN_LABELS,
-    ReportLabels,
-    ReportPrinter,
-)
-from ai_reviewer.run_dir import (
-    PrintedReport,
-    RunDirReadError,
-    RunDirReader,
-    RunDirs,
-    RunDirWriteError,
-    RunDirWriter,
-)
-from ai_reviewer.splitter import ArticleParser, ArticleReadError
+from ai_reviewer.report import ReportError
+from ai_reviewer.review import PROPERTIES_DIR, ReviewRun
+from ai_reviewer.run_dir import RunDirReadError, RunDirWriteError
+from ai_reviewer.splitter import ArticleReadError
 
-MODEL = ModelSelection(
-    id="composer-2.5",
-    params=(ModelParameterValue(id="fast", value="false"),),
-)
-PROPERTIES_DIR = Path("properties")
-logger = logging.getLogger(__name__)
+# Re-exported for tests that import PROPERTIES_DIR from this module until 2.2.
 
 
 class ReviewCommandLine:
@@ -84,16 +64,7 @@ class ReviewCommandLine:
 
         :return: the new run dir
         """
-        catalog = PropertyCatalog(PROPERTIES_DIR)
-        # Read the translation before the agents run: a broken one fails fast.
-        labels = RUSSIAN_LABELS.with_names(
-            catalog.names(RUSSIAN_LABELS.language)
-        )
-        text = ArticleText().write(ArticleParser().parse(article))
-        run_dir = self._run_agents(catalog, text, output_dir)
-        self._write_report(run_dir)
-        self._print_report(run_dir, labels)
-        return run_dir
+        return ReviewRun().run(article, output_dir)
 
     @staticmethod
     def _run_agents(
@@ -112,82 +83,10 @@ class ReviewCommandLine:
 
         :return: the new run dir
         """
-        factory = CursorAgentFactory(MODEL)
-        factory.check()
-        run_dirs = RunDirs()
-        run_dir = run_dirs.create(output_dir, text)
-        prompts: dict[str, str] = {}
-        first_docs_error: PropertyDocsError | None = None
-        builder = PromptBuilder()
-        for definition in catalog.agents():
-            try:
-                prompts[definition.id] = builder.build(
-                    definition,
-                    run_dirs.article_file(run_dir),
-                    run_dirs.property_file(run_dir, definition.id),
-                )
-            except PropertyDocsError as error:
-                logger.warning("agent %s failed: %s", definition.id, error)
-                if first_docs_error is None:
-                    first_docs_error = error
-        if not prompts:
-            run_dirs.remove(run_dir)
-            if first_docs_error is not None:
-                raise first_docs_error
-            raise NoAgentsError("no agents registered")
-        pool = AIPool()
-        launched: list[str] = []
-        for agent_id, prompt in prompts.items():
-            pool.add_agent(factory.create(agent_id, prompt, run_dir))
-            launched.append(agent_id)
-        statuses = pool.execute().statuses
-        property_file = PropertyFile()
-        for agent_id in launched:
-            path = run_dirs.property_file(run_dir, agent_id)
-            status = statuses[agent_id]
-            if not status.ok:
-                property_file.remove(path)
-                continue
-            reason = property_file.check(path)
-            if reason is not None:
-                logger.warning("agent %s failed: %s", agent_id, reason)
-                property_file.remove(path)
-        return run_dir
+        import ai_reviewer.review.run as review_run
 
-    @staticmethod
-    def _write_report(run_dir: Path) -> None:
-        """
-        Build ``report.json`` from the property files of the run dir.
-
-        :param run_dir: run dir ``<output_dir>/<N>/``
-
-        :raises RunDirReadError: when the run dir cannot be read
-        :raises RunDirWriteError: when ``report.json`` cannot be written
-        """
-        reader = RunDirReader()
-        chapters = ReportBuilder().build(
-            reader.read_article(run_dir), reader.read_claims(run_dir)
-        )
-        RunDirWriter().write_report(run_dir, chapters)
-
-    @staticmethod
-    def _print_report(run_dir: Path, labels: ReportLabels) -> None:
-        """
-        Print ``report.json`` of the run dir as HTML, CSS and PDF files.
-
-        :param run_dir: run dir ``<output_dir>/<N>/``
-        :param labels: labels of the report language with catalog names
-
-        :raises RunDirReadError: when the run dir files cannot be read
-        :raises ReportError: when the report is invalid or cannot be printed
-        :raises RunDirWriteError: when a printed file cannot be written
-        """
-        chapters = RunDirReader().read_report(run_dir)
-        printer = ReportPrinter()
-        html = printer.html(chapters, labels)
-        css = printer.css()
-        printed = PrintedReport(html, css, printer.pdf(html, css))
-        RunDirWriter().write_printed(run_dir, printed)
+        review_run.CursorAgentFactory = CursorAgentFactory
+        return ReviewRun().run_agents(catalog, text, output_dir)
 
     @staticmethod
     def _argument_parser() -> argparse.ArgumentParser:
