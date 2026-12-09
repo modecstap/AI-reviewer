@@ -3,10 +3,11 @@ from pathlib import Path
 
 from cursor_sdk import AgentOptions, LocalAgentOptions, ModelSelection
 
+from ..errors import PoolStartError
 from .agent import CursorAgent
 
 
-class MissingApiKeyError(Exception):
+class MissingApiKeyError(PoolStartError):
     """``CURSOR_API_KEY`` is unset or blank."""
 
 
