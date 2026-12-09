@@ -18,6 +18,7 @@ packages = [
     "ai_reviewer.splitter",
     "ai_reviewer.properties",
     "ai_reviewer.claims",
+    "ai_reviewer.brief",
     "ai_reviewer.ai_pool",
     "ai_reviewer.ai_pool.agent",
     "ai_reviewer.ai_pool.cursor",
