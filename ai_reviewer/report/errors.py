@@ -1,4 +1,7 @@
-class ReportError(Exception):
+from ai_reviewer.errors import ReviewError
+
+
+class ReportError(ReviewError):
     """The report cannot be built or printed."""
 
 

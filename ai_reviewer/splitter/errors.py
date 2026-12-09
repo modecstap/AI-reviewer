@@ -1,4 +1,7 @@
-class ArticleReadError(Exception):
+from ai_reviewer.errors import ReviewError
+
+
+class ArticleReadError(ReviewError):
     """The article cannot be read."""
 
 

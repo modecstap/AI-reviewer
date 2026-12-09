@@ -1,9 +1,10 @@
 from pathlib import Path
 
+from ai_reviewer.errors import ReviewError
 from ai_reviewer.properties import AgentDefinition
 
 
-class PropertyDocsError(Exception):
+class PropertyDocsError(ReviewError):
     """A property docs file cannot be read."""
 
 
