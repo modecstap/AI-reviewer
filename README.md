@@ -104,7 +104,9 @@ The full spec of all run dir files is in [.agents/docs/purpose.md](.agents/docs/
 
 ```text
 ai_reviewer/            Python package
-  main.py               CLI: wires the packages below into one run
+  main.py               thin CLI: argparse, ReviewError, prints the run dir
+  errors.py             ReviewError: base of expected fatal review failures
+  review/               one run: catalog → article markup → agents → report.json → HTML/CSS/PDF
   article/              Chapter and the article.txt format
   splitter/             .docx to chapters
   properties/           catalog of properties/: agent definitions, type numbers, translations
@@ -139,7 +141,7 @@ Environment variables:
 
 Other settings:
 
-- The model is hard-coded as `MODEL` in `ai_reviewer/main.py` (`composer-2.5`). Edit it there to use another model.
+- The model is hard-coded as `MODEL` in `ai_reviewer/review/run.py` (`composer-2.5`). Edit it there to use another model.
 - The CLI reads `properties/` relative to the working directory, so run it from the repo root.
 
 To add a property:

@@ -13,7 +13,9 @@ Python ≥ 3.12; run from repo root.
 
 ## Layout
 
-- `ai_reviewer/main.py` — the CLI: wires the packages below into one run.
+- `ai_reviewer/main.py` — thin CLI: argparse, `ReviewError`, prints the run dir.
+- `ai_reviewer/errors.py` — `ReviewError`, base of expected fatal review failures.
+- `ai_reviewer/review/` — one run: catalog → article markup → agents → `report.json` → HTML/CSS/PDF.
 - `ai_reviewer/article/` — `Chapter` and the `article.txt` format.
 - `ai_reviewer/splitter/` — `.docx` → chapters.
 - `ai_reviewer/properties/` — catalog of `properties/`: agent definitions, type numbers, translations.

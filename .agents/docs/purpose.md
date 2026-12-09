@@ -23,7 +23,7 @@
 
 article.docx - исходный текст статьи. `ai_reviewer/splitter/` разбивает его на главы и параграфы.
 - id главы - её заголовок, где пробельные символы схлопнуты в один пробел; повторы получают ` (2)`, ` (3)`… с учётом регистра; текст до первого заголовка идёт в главу `Без заголовка`. id главы - это `place.chapter` в `<property>.json` и `chapter` в report.json.
-output_dir - папка с подпапками прогонов ревью. CLI `python -m ai_reviewer.main <article.docx> <output_dir>` делает полный прогон. подпапку прогона {N} = максимальный существующий номер + 1 (первая - `1`) создают CLI и `RunDirs` (`ai_reviewer/run_dir/`), не `AIPool.execute`. в ней `article.txt` - размеченный текст, отданный агентам, и `<property>.json` только успешных агентов, где `<property>` - id свойства = имя его папки в `properties/` (например `caution`). после сборки отчёта в ней же лежит `report.json`. .json файлы с найденными проблемами имеют общий формат:
+output_dir - папка с подпапками прогонов ревью. CLI `python -m ai_reviewer.main <article.docx> <output_dir>` делает полный прогон. подпапку прогона {N} = максимальный существующий номер + 1 (первая - `1`) создают `ReviewRun` (`ai_reviewer/review/`) и `RunDirs` (`ai_reviewer/run_dir/`), не CLI и не `AIPool.execute`. в ней `article.txt` - размеченный текст, отданный агентам, и `<property>.json` только успешных агентов, где `<property>` - id свойства = имя его папки в `properties/` (например `caution`). после сборки отчёта в ней же лежит `report.json`. .json файлы с найденными проблемами имеют общий формат:
 [
     {
         place: {
