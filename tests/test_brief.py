@@ -1,7 +1,7 @@
 import pytest
 
 from ai_reviewer.brief import PromptBuilder, PropertyDocsError
-from ai_reviewer.properties import AgentDefinition
+from ai_reviewer.properties import AgentDefinition, AgentDefinitionID
 from ai_reviewer.run_dir import RunDir, PropertyFile
 
 
@@ -13,7 +13,7 @@ def make_property(tmp_path, name, reference=True):
     if reference:
         (props / name / "reference.md").write_text(f"REF-{name}", encoding="utf-8")
     return AgentDefinition(
-        name,
+        AgentDefinitionID(name),
         props / "IO-structure.md",
         props / name / "instruction.md",
         props / name / "reference.md",

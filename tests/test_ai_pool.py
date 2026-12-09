@@ -14,6 +14,7 @@ from ai_reviewer.ai_pool import (
     NoAgentsError,
 )
 from ai_reviewer.ai_pool.cursor import CursorAgentFactory, MissingApiKeyError
+from ai_reviewer.properties import AgentDefinitionID
 from ai_reviewer.ai_pool.cursor import agent as cursor_agent_module
 
 
@@ -22,7 +23,7 @@ class FakeAgent:
 
     def __init__(
         self,
-        agent_id: str,
+        agent_id: AgentDefinitionID,
         context: str = "",
         working_dir: Path | None = None,
         behavior: object | None = None,
@@ -54,10 +55,10 @@ def test_agents_run_in_parallel():
 
     pool = AIPool()
     for name in names:
-        pool.add_agent(FakeAgent(name, behavior=behave))
+        pool.add_agent(FakeAgent(AgentDefinitionID(name), behavior=behave))
     result = pool.execute()
 
-    assert list(result.statuses) == names
+    assert [agent_id.value for agent_id in result.statuses] == names
     assert all(status.ok for status in result.statuses.values())
 
 
@@ -69,16 +70,19 @@ def test_one_failure_does_not_stop_others():
         raise AgentRunError("run status: error")
 
     pool = AIPool()
-    pool.add_agent(FakeAgent("good", behavior=lambda: None))
-    pool.add_agent(FakeAgent("prep", behavior=prepare_fail))
-    pool.add_agent(FakeAgent("run", behavior=run_fail))
+    pool.add_agent(FakeAgent(AgentDefinitionID("good"), behavior=lambda: None))
+    pool.add_agent(FakeAgent(AgentDefinitionID("prep"), behavior=prepare_fail))
+    pool.add_agent(FakeAgent(AgentDefinitionID("run"), behavior=run_fail))
     result = pool.execute()
 
-    assert result.statuses["good"].ok is True
-    assert result.statuses["prep"].ok is False
-    assert result.statuses["prep"].reason == "cannot launch Cursor bridge: down"
-    assert result.statuses["run"].ok is False
-    assert result.statuses["run"].reason == "run status: error"
+    good = AgentDefinitionID("good")
+    prep = AgentDefinitionID("prep")
+    run = AgentDefinitionID("run")
+    assert result.statuses[good].ok is True
+    assert result.statuses[prep].ok is False
+    assert result.statuses[prep].reason == "cannot launch Cursor bridge: down"
+    assert result.statuses[run].ok is False
+    assert result.statuses[run].reason == "run status: error"
 
 
 def test_execute_without_agents_raises():
@@ -88,10 +92,10 @@ def test_execute_without_agents_raises():
 
 def test_add_agent_rejects_duplicate_id():
     pool = AIPool()
-    pool.add_agent(FakeAgent("alpha"))
+    pool.add_agent(FakeAgent(AgentDefinitionID("alpha")))
 
     with pytest.raises(DuplicateAgentError, match="agent 'alpha' is already registered"):
-        pool.add_agent(FakeAgent("alpha"))
+        pool.add_agent(FakeAgent(AgentDefinitionID("alpha")))
 
 
 def test_cursor_factory_check_blank_key(monkeypatch):
@@ -126,13 +130,13 @@ def test_cursor_agent_run_outcomes(tmp_path, monkeypatch):
     )
     monkeypatch.setenv("CURSOR_API_KEY", "key")
     factory = CursorAgentFactory("model")
-    agent = factory.create("alpha", "p", tmp_path)
+    agent = factory.create(AgentDefinitionID("alpha"), "p", tmp_path)
 
     agent.run()
     with pytest.raises(AgentRunError, match="^run status: error$"):
-        factory.create("alpha", "p", tmp_path).run()
+        factory.create(AgentDefinitionID("alpha"), "p", tmp_path).run()
     with pytest.raises(AgentRunError, match="^prompt failed: CursorAgentError"):
-        factory.create("alpha", "p", tmp_path).run()
+        factory.create(AgentDefinitionID("alpha"), "p", tmp_path).run()
 
     options = calls[0]
     assert (options.model, options.api_key, options.local.cwd) == (
@@ -152,7 +156,9 @@ def test_cursor_agent_launch_failure(tmp_path, monkeypatch):
         SimpleNamespace(launch_bridge=launch_bridge),
     )
     monkeypatch.setenv("CURSOR_API_KEY", "key")
-    agent = CursorAgentFactory("model").create("alpha", "p", tmp_path)
+    agent = CursorAgentFactory("model").create(
+        AgentDefinitionID("alpha"), "p", tmp_path
+    )
 
     with pytest.raises(AgentPrepareError, match="cannot launch Cursor bridge: down"):
         agent.run()
@@ -189,7 +195,7 @@ def test_cursor_agents_use_separate_bridges(tmp_path, monkeypatch):
     dir_a.mkdir()
     dir_b.mkdir()
 
-    factory.create("one", "p", dir_a).run()
-    factory.create("two", "p", dir_b).run()
+    factory.create(AgentDefinitionID("one"), "p", dir_a).run()
+    factory.create(AgentDefinitionID("two"), "p", dir_b).run()
 
     assert opened == [str(dir_a), str(dir_b)]

@@ -3,7 +3,7 @@ import logging
 
 import pytest
 
-from ai_reviewer.article import ArticleText, Chapter
+from ai_reviewer.article import ArticleText, Chapter, ChapterName
 from ai_reviewer.report import ReportBuilder
 from ai_reviewer.run_dir import RunDirReadError, RunDirReader, RunDirWriteError, RunDirWriter
 from ai_reviewer.splitter import NO_HEADING
@@ -18,7 +18,9 @@ def write_report(run_dir):
 def make_run_dir(tmp_path, chapters, **properties):
     run_dir = tmp_path / "1"
     run_dir.mkdir()
-    article = ArticleText().write([Chapter(name, ["p"] * count) for name, count in chapters])
+    article = ArticleText().write([
+        Chapter(ChapterName(name), ["p"] * count) for name, count in chapters
+    ])
     (run_dir / "article.txt").write_text(article, encoding="utf-8", newline="")
     for name, content in properties.items():
         text = content if isinstance(content, str) else json.dumps(content, ensure_ascii=False)

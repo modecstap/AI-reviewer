@@ -1,5 +1,7 @@
 from .chapter import Chapter
+from .chapter_name import ChapterName
 from .marked_article import MarkedArticle
+from .paragraph_id import ParagraphID
 
 CHAPTER_MARKER = "!! chapter: "
 PARAGRAPH_MARKER = "!! paragraph: "
@@ -35,17 +37,18 @@ class ArticleText:
 
         :return: the article, chapters in document order
         """
-        chapters: dict[str, dict[int, list[str]]] = {}
-        chapter: dict[int, list[str]] | None = None
+        chapters: dict[ChapterName, dict[ParagraphID, list[str]]] = {}
+        chapter: dict[ParagraphID, list[str]] | None = None
         paragraph: list[str] | None = None
         # write joins with "\n"; splitlines() also splits on \x0b etc.
         for line in text.split("\n"):
             number = self._paragraph_number(line)
             if line.startswith(CHAPTER_MARKER):
-                chapter = chapters[line.removeprefix(CHAPTER_MARKER)] = {}
+                chapter_id = ChapterName(line.removeprefix(CHAPTER_MARKER))
+                chapter = chapters[chapter_id] = {}
                 paragraph = None
             elif number is not None and chapter is not None:
-                paragraph = chapter[number] = []
+                paragraph = chapter[ParagraphID(number)] = []
             elif paragraph is not None:
                 paragraph.append(line)
         return MarkedArticle(
@@ -84,7 +87,9 @@ class ArticleText:
         return int(number) if number.isascii() and number.isdigit() else None
 
     @staticmethod
-    def _texts_of(lines: dict[int, list[str]]) -> dict[int, str]:
+    def _texts_of(
+        lines: dict[ParagraphID, list[str]],
+    ) -> dict[ParagraphID, str]:
         """
         Join the lines of each paragraph into its verbatim text.
 

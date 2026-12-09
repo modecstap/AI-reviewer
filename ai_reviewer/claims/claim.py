@@ -1,19 +1,23 @@
 from dataclasses import dataclass
 
+from ai_reviewer.article import ChapterName, ParagraphID
+
+from .claim_type_id import ClaimTypeID
+
 
 @dataclass(frozen=True)
 class Place:
     """Where a claim points: a chapter id and a paragraph number."""
 
-    chapter: str
-    paragraph: int
+    chapter: ChapterName
+    paragraph: ParagraphID
 
 
 @dataclass(frozen=True)
 class ClaimType:
     """Type of a claim; each part is ``None`` when absent."""
 
-    number: str | None
+    number: ClaimTypeID | None
     name: str | None
 
 
@@ -73,7 +77,7 @@ class Claim:
         number = item.get("number")
         valid = isinstance(number, int | str) and not isinstance(number, bool)
         return ClaimType(
-            number=str(number) if valid else None,
+            number=ClaimTypeID(str(number)) if valid else None,
             name=cls._text_of(item.get("name")),
         )
 

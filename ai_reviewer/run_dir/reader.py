@@ -3,6 +3,7 @@ from pathlib import Path
 
 from ai_reviewer.article import ArticleText, MarkedArticle
 from ai_reviewer.claims import Claim, ClaimsFormatError, ClaimsParser
+from ai_reviewer.properties import AgentDefinitionID
 from ai_reviewer.report import ReportChapter, ReportFormatError, ReportJson
 
 from .errors import RunDirReadError
@@ -47,7 +48,9 @@ class RunDirReader:
         text = self._read(run_dir / ARTICLE_FILE)
         return self._article_text.read(text)
 
-    def read_claims(self, run_dir: Path) -> dict[str, list[Claim]]:
+    def read_claims(
+        self, run_dir: Path
+    ) -> dict[AgentDefinitionID, list[Claim]]:
         """
         Read the claims of every property file; skip broken files.
 
@@ -59,11 +62,14 @@ class RunDirReader:
 
         :return: claims by property id, files sorted by path
         """
-        claims: dict[str, list[Claim]] = {}
+        claims: dict[AgentDefinitionID, list[Claim]] = {}
         for path in self._property_files(run_dir):
             try:
                 text = path.read_text(encoding="utf-8")
-                claims[path.stem] = self._claims_parser.parse(text, path.stem)
+                property_id = AgentDefinitionID(path.stem)
+                claims[property_id] = self._claims_parser.parse(
+                    text, path.stem
+                )
             except (OSError, UnicodeDecodeError, ClaimsFormatError) as error:
                 logger.warning("skip property file %s: %s", path.name, error)
         return claims

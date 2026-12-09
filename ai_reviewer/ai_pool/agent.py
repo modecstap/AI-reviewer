@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import Protocol
 
+from ai_reviewer.properties import AgentDefinitionID
+
 
 class AgentPrepareError(Exception):
     """The agent backend or workspace cannot start."""
@@ -13,7 +15,7 @@ class AgentRunError(Exception):
 class Agent(Protocol):
     """Review agent with a ready prompt and its own workspace."""
 
-    id: str
+    id: AgentDefinitionID
     context: str
     working_dir: Path
 

@@ -7,19 +7,19 @@ from ai_reviewer.ai_pool import PoolStartError
 from ai_reviewer.ai_pool.cursor import MissingApiKeyError
 from ai_reviewer.brief import PropertyDocsError
 from ai_reviewer.errors import ReviewError
-from ai_reviewer.properties import PropertyCatalog
+from ai_reviewer.properties import AgentDefinitionID, PropertyCatalog
 from ai_reviewer.review import PROPERTIES_DIR, ReviewRun
 from ai_reviewer.run_dir import RunDirWriteError
 
 
 @dataclass
 class FakeAgent:
-    id: str
+    id: AgentDefinitionID
     context: str
     working_dir: Path
 
     def run(self) -> None:
-        path = self.working_dir / f"{self.id}.json"
+        path = self.working_dir / f"{self.id.value}.json"
         path.write_text("[]", encoding="utf-8")
 
 
@@ -31,7 +31,7 @@ class FakeCursorAgentFactory:
         pass
 
     def create(
-        self, agent_id: str, context: str, working_dir: Path
+        self, agent_id: AgentDefinitionID, context: str, working_dir: Path
     ) -> FakeAgent:
         return FakeAgent(agent_id, context, working_dir)
 

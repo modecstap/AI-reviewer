@@ -8,7 +8,7 @@ from docx.opc.exceptions import PackageNotFoundError
 from docx.text.paragraph import Paragraph
 from lxml.etree import _Element as XmlElement
 
-from ai_reviewer.article import Chapter
+from ai_reviewer.article import Chapter, ChapterName
 
 from .block import Block
 from .docx_xml import DocxXml
@@ -148,7 +148,7 @@ class ArticleParser:
                 chapters.append(self._chapter(self._normalize(block.text)))
                 continue
             if not chapters:
-                chapters.append(Chapter(name=NO_HEADING))
+                chapters.append(Chapter(name=ChapterName(NO_HEADING)))
             chapters[-1].paragraphs.append(block.text)
         return chapters
 
@@ -161,7 +161,7 @@ class ArticleParser:
 
         :return: chapter without paragraphs, its id is the title
         """
-        return Chapter(name=title or NO_HEADING)
+        return Chapter(name=ChapterName(title or NO_HEADING))
 
     @staticmethod
     def _unique(chapters: list[Chapter]) -> list[Chapter]:
@@ -177,11 +177,14 @@ class ArticleParser:
         used: set[str] = set()
         unique = []
         for chapter in chapters:
-            candidate, number = chapter.name, 2
+            candidate, number = chapter.name.value, 2
             while candidate in used:
-                candidate, number = f"{chapter.name} ({number})", number + 1
+                candidate, number = (
+                    f"{chapter.name.value} ({number})",
+                    number + 1,
+                )
             used.add(candidate)
-            unique.append(replace(chapter, name=candidate))
+            unique.append(replace(chapter, name=ChapterName(candidate)))
         return unique
 
     @staticmethod

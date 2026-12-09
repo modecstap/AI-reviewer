@@ -2,6 +2,7 @@ import logging
 from pathlib import Path
 
 from ai_reviewer.ai_pool import AgentStatus
+from ai_reviewer.properties import AgentDefinitionID
 from ai_reviewer.report import ReportBuilder
 from ai_reviewer.report.printer import ReportLabels, ReportPrinter
 
@@ -53,14 +54,14 @@ class RunDir:
         """Path of ``article.txt`` in this run dir."""
         return self._layout.article_file(self._path)
 
-    def property_file(self, property_id: str) -> Path:
+    def property_file(self, property_id: AgentDefinitionID) -> Path:
         """Path of ``<property_id>.json`` in this run dir."""
         return self._layout.property_file(self._path, property_id)
 
     def accept_agent_outputs(
         self,
-        launched: list[str],
-        statuses: dict[str, AgentStatus],
+        launched: list[AgentDefinitionID],
+        statuses: dict[AgentDefinitionID, AgentStatus],
     ) -> None:
         """
         Keep property files only for agents that succeeded and passed checks.

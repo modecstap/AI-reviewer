@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from ai_reviewer.article import ArticleText, Chapter
+from ai_reviewer.article import ArticleText, Chapter, ChapterName, ParagraphID
 from ai_reviewer.claims import Claim, Place
-from ai_reviewer.properties import PropertyCatalog
+from ai_reviewer.properties import AgentDefinitionID, PropertyCatalog
 from ai_reviewer.report import ReportChapter, ReportFormatError, ReportParagraph
 from ai_reviewer.report.printer import ENGLISH_LABELS, RUSSIAN_LABELS, ReportPrinter
 from ai_reviewer.report.printer.claim_pages import ClaimPagesRenderer
@@ -36,13 +36,15 @@ SAMPLE_REPORT = [{"chapter": "Введение", "claims": [
 
 
 def claim(**fields):
-    return Claim(Place("A", 1), fields)
+    return Claim(Place(ChapterName("A"), ParagraphID(1)), fields)
 
 
 def make_run_dir(tmp_path, chapters, report):
     run_dir = tmp_path / "1"
     run_dir.mkdir()
-    article = ArticleText().write([Chapter(name, paragraphs) for name, paragraphs in chapters])
+    article = ArticleText().write([
+        Chapter(ChapterName(name), paragraphs) for name, paragraphs in chapters
+    ])
     (run_dir / "article.txt").write_text(article, encoding="utf-8", newline="")
     (run_dir / "report.json").write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
     return run_dir
@@ -84,7 +86,10 @@ def test_english_labels_keep_data(tmp_path):
 
 
 def render_paragraph(text, claims, labels=RU):
-    return ClaimPagesRenderer().render([ReportChapter("A", [ReportParagraph(1, text, claims)])], labels)
+    return ClaimPagesRenderer().render(
+        [ReportChapter(ChapterName("A"), [ReportParagraph(ParagraphID(1), text, claims)])],
+        labels,
+    )
 
 
 @pytest.mark.parametrize("labels, expected", [
@@ -94,7 +99,10 @@ def render_paragraph(text, claims, labels=RU):
 ])
 def test_names_fallback(labels, expected):
     types = [{"number": 2, "name": "Incorrect government"}, {"number": "99", "name": "Odd"}, {"name": "Bare"}]
-    claims = {"literacy": [claim(types=types)], "unknown": [claim()]}
+    claims = {
+        AgentDefinitionID("literacy"): [claim(types=types)],
+        AgentDefinitionID("unknown"): [claim()],
+    }
 
     html = render_paragraph("t", claims, labels)
 
@@ -104,8 +112,12 @@ def test_names_fallback(labels, expected):
 def test_quote_highlights():
     text = "a <b> & c d e"
     claims = {
-        "caution": [claim(quote="<b> &"), claim(quote="b"), claim(quote="zzz")],
-        "literacy": [claim(quote="& c"), claim(quote="e"), claim(problem="p")],
+        AgentDefinitionID("caution"): [
+            claim(quote="<b> &"), claim(quote="b"), claim(quote="zzz")
+        ],
+        AgentDefinitionID("literacy"): [
+            claim(quote="& c"), claim(quote="e"), claim(problem="p")
+        ],
     }
 
     html = render_paragraph(text, claims)
@@ -128,8 +140,25 @@ def test_empty_report(tmp_path):
 def test_statistics_grid():
     caution = [claim(types=[{"number": "1"}, {"number": "2"}]), claim(types=[{"number": "1"}, {"name": "Bare"}]), claim()]
     odd = [claim(types=[{"number": "15", "name": "Fifteen <b>"}, {"number": "x"}])]
-    chapters = [ReportChapter("A", [ReportParagraph(1, "t", {"caution": caution[:2]})]),
-                ReportChapter("B", [ReportParagraph(2, "t", {"caution": caution[2:], "Odd<x>": odd})])]
+    chapters = [
+        ReportChapter(
+            ChapterName("A"),
+            [ReportParagraph(
+                ParagraphID(1), "t",
+                {AgentDefinitionID("caution"): caution[:2]},
+            )],
+        ),
+        ReportChapter(
+            ChapterName("B"),
+            [ReportParagraph(
+                ParagraphID(2), "t",
+                {
+                    AgentDefinitionID("caution"): caution[2:],
+                    AgentDefinitionID("Odd<x>"): odd,
+                },
+            )],
+        ),
+    ]
 
     html = StatisticsPageRenderer().render(chapters, RU)
 
@@ -150,9 +179,18 @@ def test_statistics_grid():
 
 def test_statistics_page_layout():
     names = CATALOG.names("ru")
-    claims = {id: [claim(types=[{"number": number} for number in names.numbers(id)])] * 100
-              for id in names.property_ids()}
-    chapters = [ReportChapter("A", [ReportParagraph(1, "t", claims)])]
+    claims = {
+        property_id: [
+            claim(types=[{"number": number.value} for number in names.numbers(property_id)])
+        ] * 100
+        for property_id in names.property_ids()
+    }
+    chapters = [
+        ReportChapter(
+            ChapterName("A"),
+            [ReportParagraph(ParagraphID(1), "t", claims)],
+        )
+    ]
     html = ('<div class="ai-reviewer-report">' + TitlePageRenderer().render(chapters, RU)
             + StatisticsPageRenderer().render(chapters, RU) + "</div>")
 
@@ -195,9 +233,14 @@ def test_pdf(tmp_path):
 
 
 def make_chapter(name, sizes):
-    return ReportChapter(name, [ReportParagraph(
-        n, "\n".join(f"line {n}.{i}" for i in range(lines)),
-        {"caution": [claim(quote=f"line {n}.0", problem=f"problem {n}.{i} " * 6) for i in range(claims)]},
+    return ReportChapter(ChapterName(name), [ReportParagraph(
+        ParagraphID(n), "\n".join(f"line {n}.{i}" for i in range(lines)),
+        {
+            AgentDefinitionID("caution"): [
+                claim(quote=f"line {n}.0", problem=f"problem {n}.{i} " * 6)
+                for i in range(claims)
+            ]
+        },
     ) for n, (lines, claims) in enumerate(sizes, start=1)])
 
 

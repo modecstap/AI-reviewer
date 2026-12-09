@@ -3,6 +3,8 @@ from pathlib import Path
 
 from cursor_sdk import AgentOptions, LocalAgentOptions, ModelSelection
 
+from ai_reviewer.properties import AgentDefinitionID
+
 from ..errors import PoolStartError
 from .agent import CursorAgent
 
@@ -32,7 +34,7 @@ class CursorAgentFactory:
 
     def create(
         self,
-        agent_id: str,
+        agent_id: AgentDefinitionID,
         context: str,
         working_dir: Path,
     ) -> CursorAgent:

@@ -1,6 +1,8 @@
 import json
 import logging
 
+from ai_reviewer.article import ChapterName, ParagraphID
+
 from .claim import Claim, Place
 from .errors import ClaimsFormatError
 
@@ -86,4 +88,7 @@ class ClaimsParser:
         if type(paragraph) is not int:
             return f"unknown paragraph {paragraph!r} in chapter {chapter!r}"
         fields = {key: value for key, value in item.items() if key != "place"}
-        return Claim(Place(chapter, paragraph), fields)
+        return Claim(
+            Place(ChapterName(chapter), ParagraphID(paragraph)),
+            fields,
+        )

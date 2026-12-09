@@ -3,7 +3,7 @@ import datetime
 from dataclasses import dataclass, field
 
 from ai_reviewer.claims import ClaimType
-from ai_reviewer.properties import PropertyNames
+from ai_reviewer.properties import AgentDefinitionID, PropertyNames
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ class ReportLabels:
         """
         return dataclasses.replace(self, names=names)
 
-    def property_name(self, property_id: str) -> str:
+    def property_name(self, property_id: AgentDefinitionID) -> str:
         """
         Translate a property name.
 
@@ -45,7 +45,7 @@ class ReportLabels:
         return self.names.property_name(property_id)
 
     def type_name(
-        self, property_id: str, claim_type: ClaimType
+        self, property_id: AgentDefinitionID, claim_type: ClaimType
     ) -> str | None:
         """
         Translate the name of a claim type by its number.
@@ -61,7 +61,9 @@ class ReportLabels:
             translated = self.names.type_name(property_id, claim_type.number)
         return claim_type.name if translated is None else translated
 
-    def type_caption(self, property_id: str, claim_type: ClaimType) -> str:
+    def type_caption(
+        self, property_id: AgentDefinitionID, claim_type: ClaimType
+    ) -> str:
         """
         Caption a claim type as ``<number>. <name>``.
 
@@ -70,9 +72,13 @@ class ReportLabels:
 
         :return: the present parts joined; ``""`` when both are absent
         """
-        return ". ".join(filter(None, (
-            claim_type.number, self.type_name(property_id, claim_type)
-        )))
+        parts: list[str] = []
+        if claim_type.number is not None:
+            parts.append(str(claim_type.number))
+        name = self.type_name(property_id, claim_type)
+        if name:
+            parts.append(name)
+        return ". ".join(parts)
 
     def date(self, day: datetime.date) -> str:
         """

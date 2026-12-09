@@ -1,7 +1,8 @@
 import json
 
-from ai_reviewer.article import MarkedArticle
+from ai_reviewer.article import ChapterName, MarkedArticle, ParagraphID
 from ai_reviewer.claims import Claim, Place
+from ai_reviewer.properties import AgentDefinitionID
 
 from .entities import ReportChapter, ReportParagraph
 from .errors import ReportFormatError
@@ -25,9 +26,9 @@ class ReportJson:
         :return: indented JSON with non-ASCII kept, ending with a newline
         """
         report = [
-            {"chapter": chapter.name, "claims": [
-                {"paragraph": paragraph.number, **{
-                    property_id: [claim.fields for claim in claims]
+            {"chapter": str(chapter.name), "claims": [
+                {"paragraph": paragraph.number.value, **{
+                    str(property_id): [claim.fields for claim in claims]
                     for property_id, claims in paragraph.claims.items()
                 }}
                 for paragraph in chapter.paragraphs
@@ -75,12 +76,14 @@ class ReportJson:
             raise ReportFormatError(
                 "chapter entry needs a string 'chapter' and an array 'claims'"
             )
+        chapter_id = ChapterName(name)
         return ReportChapter(
-            name, [self._paragraph_of(name, item, article) for item in items]
+            chapter_id,
+            [self._paragraph_of(chapter_id, item, article) for item in items],
         )
 
     def _paragraph_of(
-        self, chapter: str, entry: object, article: MarkedArticle
+        self, chapter: ChapterName, entry: object, article: MarkedArticle
     ) -> ReportParagraph:
         """
         Convert one paragraph entry of a chapter.
@@ -98,18 +101,21 @@ class ReportJson:
         number = entry.get("paragraph") if isinstance(entry, dict) else None
         if type(number) is not int:
             raise ReportFormatError(f"{location}: no integer 'paragraph'")
-        text = article.paragraph_text(chapter, number)
+        paragraph_id = ParagraphID(number)
+        text = article.paragraph_text(chapter, paragraph_id)
         if text is None:
             raise ReportFormatError(
                 f"{location}: paragraph {number} is missing from the article"
             )
-        place = Place(chapter, number)
+        place = Place(chapter, paragraph_id)
         claims = {
-            property_id: self._claims_of(place, property_id, items)
+            AgentDefinitionID(property_id): self._claims_of(
+                place, property_id, items
+            )
             for property_id, items in entry.items()
             if property_id != "paragraph"
         }
-        return ReportParagraph(number, text, claims)
+        return ReportParagraph(paragraph_id, text, claims)
 
     @staticmethod
     def _claims_of(

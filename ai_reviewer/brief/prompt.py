@@ -43,7 +43,7 @@ class PromptBuilder:
         article = run_dir.article_file()
         output = run_dir.property_file(agent.id)
         return PROMPT.format(
-            name=agent.id,
+            name=str(agent.id),
             article=article.as_posix(),
             output=output.as_posix(),
             io=self._read(agent.io_structure),

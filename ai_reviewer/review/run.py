@@ -6,7 +6,7 @@ from cursor_sdk import ModelParameterValue, ModelSelection
 from ai_reviewer.ai_pool import AIPool, AgentStatus, NoAgentsError
 from ai_reviewer.ai_pool.cursor import CursorAgentFactory
 from ai_reviewer.brief import PromptBuilder, PropertyDocsError
-from ai_reviewer.properties import PropertyCatalog
+from ai_reviewer.properties import AgentDefinitionID, PropertyCatalog
 from ai_reviewer.report import ReportBuilder
 from ai_reviewer.report.printer import RUSSIAN_LABELS, ReportLabels, ReportPrinter
 from ai_reviewer.run_dir import RunDir, RunDirs
@@ -90,7 +90,7 @@ class ReviewRun:
         self,
         catalog: PropertyCatalog,
         run_dir: RunDir,
-    ) -> tuple[dict[str, str], PropertyDocsError | None]:
+    ) -> tuple[dict[AgentDefinitionID, str], PropertyDocsError | None]:
         """
         Build review prompts for every catalog property that has readable docs.
 
@@ -99,7 +99,7 @@ class ReviewRun:
 
         :return: prompts by property id and the first docs error, if any
         """
-        prompts: dict[str, str] = {}
+        prompts: dict[AgentDefinitionID, str] = {}
         first_docs_error: PropertyDocsError | None = None
         for definition in catalog.agents():
             try:
@@ -114,9 +114,9 @@ class ReviewRun:
 
     def _execute_agents(
         self,
-        prompts: dict[str, str],
+        prompts: dict[AgentDefinitionID, str],
         run_dir: RunDir,
-    ) -> tuple[list[str], dict[str, AgentStatus]]:
+    ) -> tuple[list[AgentDefinitionID], dict[AgentDefinitionID, AgentStatus]]:
         """
         Start every prepared agent and wait for the pool to finish.
 
@@ -126,7 +126,7 @@ class ReviewRun:
         :return: launched property ids and per-agent statuses
         """
         pool = AIPool()
-        launched: list[str] = []
+        launched: list[AgentDefinitionID] = []
         for agent_id, prompt in prompts.items():
             pool.add_agent(
                 self._agent_factory.create(

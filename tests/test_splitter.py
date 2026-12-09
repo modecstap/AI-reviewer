@@ -3,7 +3,7 @@ from docx import Document
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 
-from ai_reviewer.article import ArticleText, Chapter
+from ai_reviewer.article import ArticleText, Chapter, ChapterName, ParagraphID
 from ai_reviewer.splitter import NO_HEADING, ArticleParser, ArticleReadError
 
 parse_article = ArticleParser().parse
@@ -17,7 +17,7 @@ def save(doc, tmp_path, name="a.docx"):
 
 
 def chapters_of(path):
-    return [(ch.name, ch.paragraphs) for ch in parse_article(path)]
+    return [(str(ch.name), ch.paragraphs) for ch in parse_article(path)]
 
 
 def test_styles_beat_heuristics(tmp_path):
@@ -42,7 +42,7 @@ def test_chapter_ids(tmp_path):
     for title in ['A/B:C*?"<>|D', "CON", "д" * 150, "Итоги", "итоги", "Итоги"]:
         doc.add_heading(title, 1)
 
-    names = [name for name, _ in chapters_of(save(doc, tmp_path))]
+    names = [str(name) for name, _ in chapters_of(save(doc, tmp_path))]
 
     assert names == ['A/B:C*?"<>|D', "CON", "д" * 150, "Итоги", "итоги", "Итоги (2)"]
 
@@ -88,21 +88,25 @@ def test_exclusions_and_tracked_changes(tmp_path):
 
 
 def test_article_text_format():
-    chapters = [Chapter("A", ["p1", "p2"]), Chapter("B", ["q1"])]
+    chapters = [
+        Chapter(ChapterName("A"), ["p1", "p2"]),
+        Chapter(ChapterName("B"), ["q1"]),
+    ]
     text = article_text(chapters)
 
     assert text == (
         "!! chapter: A\n!! paragraph: 1\np1\n\n!! paragraph: 2\np2\n\n!! chapter: B\n!! paragraph: 1\nq1\n"
     )
-    assert ArticleText().read(text).paragraph_text("A", 2) == "p2"
+    article = ArticleText().read(text)
+    assert article.paragraph_text(ChapterName("A"), ParagraphID(2)) == "p2"
 
 
 def test_article_text_name_verbatim_and_empty_chapter():
     chapters = [
-        Chapter(NO_HEADING, ["Г.\xa0А.\xa0Шебанин"]),
-        Chapter("A_B", ["a\nb\tc"]),
-        Chapter("Пусто"),
-        Chapter("C", ["d"]),
+        Chapter(ChapterName(NO_HEADING), ["Г.\xa0А.\xa0Шебанин"]),
+        Chapter(ChapterName("A_B"), ["a\nb\tc"]),
+        Chapter(ChapterName("Пусто")),
+        Chapter(ChapterName("C"), ["d"]),
     ]
 
     assert article_text(chapters) == (
@@ -115,4 +119,7 @@ def test_article_text_name_verbatim_and_empty_chapter():
 
 def test_article_text_edges():
     assert article_text([]) == ""
-    assert article_text([Chapter("A", ["p"]), Chapter("B")]).endswith("p\n\n!! chapter: B\n")
+    assert article_text([
+        Chapter(ChapterName("A"), ["p"]),
+        Chapter(ChapterName("B")),
+    ]).endswith("p\n\n!! chapter: B\n")

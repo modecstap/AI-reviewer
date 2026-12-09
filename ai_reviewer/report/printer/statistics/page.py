@@ -1,5 +1,8 @@
 from html import escape
 
+from ai_reviewer.claims import ClaimTypeID
+from ai_reviewer.properties import AgentDefinitionID
+
 from ... import ReportChapter
 from ..labels import ReportLabels
 from .type_grid import ClaimTypeGrid
@@ -41,7 +44,7 @@ class StatisticsPageRenderer:
         :return: the table HTML
         """
         header = "".join(
-            f"<th>{escape(number)}</th>" for number in grid.numbers()
+            f"<th>{escape(str(number))}</th>" for number in grid.numbers()
         )
         rows = "".join(
             self._row(grid, name, labels) for name in grid.properties()
@@ -54,7 +57,7 @@ class StatisticsPageRenderer:
         )
 
     def _row(
-        self, grid: ClaimTypeGrid, property_id: str, labels: ReportLabels
+        self, grid: ClaimTypeGrid, property_id: AgentDefinitionID, labels: ReportLabels
     ) -> str:
         """
         Render the table row of one property.
@@ -78,7 +81,9 @@ class StatisticsPageRenderer:
         )
 
     @staticmethod
-    def _cell(grid: ClaimTypeGrid, property_id: str, number: str) -> str:
+    def _cell(
+        grid: ClaimTypeGrid, property_id: AgentDefinitionID, number: ClaimTypeID
+    ) -> str:
         """
         Render the cell of one property and type number.
 
@@ -113,7 +118,7 @@ class StatisticsPageRenderer:
 
     @staticmethod
     def _legend_property(
-        grid: ClaimTypeGrid, property_id: str, labels: ReportLabels
+        grid: ClaimTypeGrid, property_id: AgentDefinitionID, labels: ReportLabels
     ) -> str:
         """
         Render the type names of one property.

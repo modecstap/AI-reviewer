@@ -1,6 +1,7 @@
 from html import escape
 
 from ai_reviewer.claims import Claim, ClaimType
+from ai_reviewer.properties import AgentDefinitionID
 
 from .. import ReportChapter, ReportParagraph
 from .labels import ReportLabels
@@ -50,7 +51,7 @@ class ClaimPagesRenderer:
         return (
             '<section class="chapter">\n'
             f'<p class="chapter-caption">{escape(labels.chapter)}</p>\n'
-            f"<h2>{escape(chapter.name)}</h2>\n"
+            f"<h2>{escape(str(chapter.name))}</h2>\n"
             f"{paragraphs}"
             "</section>\n"
         )
@@ -128,7 +129,7 @@ class ClaimPagesRenderer:
         return ranges
 
     def _claim(
-        self, property_id: str, ordinal: int, claim: Claim,
+        self, property_id: AgentDefinitionID, ordinal: int, claim: Claim,
         labels: ReportLabels,
     ) -> str:
         """
@@ -160,7 +161,7 @@ class ClaimPagesRenderer:
         return f'<article class="claim">\n{"".join(blocks)}</article>\n'
 
     def _types(
-        self, property_id: str, types: list[ClaimType],
+        self, property_id: AgentDefinitionID, types: list[ClaimType],
         labels: ReportLabels,
     ) -> str:
         """

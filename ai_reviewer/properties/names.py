@@ -1,15 +1,25 @@
 from dataclasses import dataclass, field
 
+from ai_reviewer.claims import ClaimTypeID
+
+from .agent_definition_id import AgentDefinitionID
+
 
 @dataclass(frozen=True)
 class PropertyNames:
     """Names of the properties and their claim types in one language."""
 
-    type_numbers: dict[str, tuple[str, ...]] = field(default_factory=dict)
-    property_translations: dict[str, str] = field(default_factory=dict)
-    type_translations: dict[str, dict[str, str]] = field(default_factory=dict)
+    type_numbers: dict[AgentDefinitionID, tuple[ClaimTypeID, ...]] = field(
+        default_factory=dict
+    )
+    property_translations: dict[AgentDefinitionID, str] = field(
+        default_factory=dict
+    )
+    type_translations: dict[AgentDefinitionID, dict[ClaimTypeID, str]] = field(
+        default_factory=dict
+    )
 
-    def property_ids(self) -> list[str]:
+    def property_ids(self) -> list[AgentDefinitionID]:
         """
         List the properties of the catalog.
 
@@ -17,7 +27,7 @@ class PropertyNames:
         """
         return list(self.type_numbers)
 
-    def numbers(self, property_id: str) -> tuple[str, ...]:
+    def numbers(self, property_id: AgentDefinitionID) -> tuple[ClaimTypeID, ...]:
         """
         List the claim type numbers of a property.
 
@@ -28,7 +38,7 @@ class PropertyNames:
         """
         return self.type_numbers.get(property_id, ())
 
-    def property_name(self, property_id: str) -> str:
+    def property_name(self, property_id: AgentDefinitionID) -> str:
         """
         Translate a property name.
 
@@ -36,9 +46,11 @@ class PropertyNames:
 
         :return: the translated name, or ``property_id`` without a translation
         """
-        return self.property_translations.get(property_id, property_id)
+        return self.property_translations.get(property_id, str(property_id))
 
-    def type_name(self, property_id: str, number: str) -> str | None:
+    def type_name(
+        self, property_id: AgentDefinitionID, number: ClaimTypeID
+    ) -> str | None:
         """
         Translate the name of a claim type.
 

@@ -4,6 +4,8 @@ import logging
 import shutil
 from pathlib import Path
 
+from ai_reviewer.properties import AgentDefinitionID
+
 from .errors import RunDirWriteError
 from .files import ARTICLE_FILE, PROPERTY_FILE
 
@@ -67,7 +69,9 @@ class RunDirs:
         """
         return run_dir / ARTICLE_FILE
 
-    def property_file(self, run_dir: Path, property_id: str) -> Path:
+    def property_file(
+        self, run_dir: Path, property_id: AgentDefinitionID
+    ) -> Path:
         """
         Name the claims file of a property in a run dir.
 
@@ -76,7 +80,7 @@ class RunDirs:
 
         :return: path of ``<property_id>.json``
         """
-        return run_dir / PROPERTY_FILE.format(property_id=property_id)
+        return run_dir / PROPERTY_FILE.format(property_id=str(property_id))
 
     @staticmethod
     def _next_run_dir(output_dir: Path) -> Path:

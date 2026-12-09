@@ -10,6 +10,8 @@ from cursor_sdk import (
     CursorClient,
 )
 
+from ai_reviewer.properties import AgentDefinitionID
+
 from ..agent import AgentPrepareError, AgentRunError
 
 logger = logging.getLogger(__name__)
@@ -20,7 +22,7 @@ class CursorAgent:
 
     def __init__(
         self,
-        agent_id: str,
+        agent_id: AgentDefinitionID,
         context: str,
         options: AgentOptions,
     ) -> None:

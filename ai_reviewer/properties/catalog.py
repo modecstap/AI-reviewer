@@ -2,6 +2,9 @@ import json
 import re
 from pathlib import Path
 
+from ai_reviewer.claims import ClaimTypeID
+
+from .agent_definition_id import AgentDefinitionID
 from .definition import AgentDefinition
 from .errors import PropertyCatalogError
 from .names import PropertyNames
@@ -13,7 +16,10 @@ TRANSLATION_DIR = "translation"
 VIOLATION_TYPES_HEADING = "## Violation types"
 TYPE_HEADING = re.compile(r"^### (\d+)\. ")
 
-type Translations = tuple[dict[str, str], dict[str, dict[str, str]]]
+type Translations = tuple[
+    dict[AgentDefinitionID, str],
+    dict[AgentDefinitionID, dict[ClaimTypeID, str]],
+]
 
 
 class PropertyCatalog:
@@ -46,7 +52,7 @@ class PropertyCatalog:
             ) from error
         return tuple(
             AgentDefinition(
-                id=directory.name,
+                id=AgentDefinitionID(directory.name),
                 io_structure=self._root / IO_STRUCTURE_FILE,
                 instruction=directory / INSTRUCTION_FILE,
                 reference=directory / REFERENCE_FILE,
@@ -108,7 +114,7 @@ class PropertyCatalog:
         except (OSError, UnicodeDecodeError) as error:
             raise PropertyCatalogError(f"cannot read {path}: {error}") from error
 
-    def _type_numbers(self, reference: Path) -> tuple[str, ...]:
+    def _type_numbers(self, reference: Path) -> tuple[ClaimTypeID, ...]:
         """
         Collect the ``### N.`` headings of the ``## Violation types`` section.
 
@@ -124,7 +130,7 @@ class PropertyCatalog:
             if line.startswith("## "):
                 inside = line.rstrip() == VIOLATION_TYPES_HEADING
             elif inside and (match := TYPE_HEADING.match(line)):
-                numbers.append(match.group(1))
+                numbers.append(ClaimTypeID(match.group(1)))
         return tuple(numbers)
 
     def _translations(self, path: Path) -> Translations:
@@ -144,14 +150,18 @@ class PropertyCatalog:
             raise PropertyCatalogError(f"{path}: invalid JSON: {error}") from error
         if not isinstance(root, dict):
             raise PropertyCatalogError(f"{path}: root is not an object")
-        properties: dict[str, str] = {}
-        types: dict[str, dict[str, str]] = {}
-        for property_id, entry in root.items():
+        properties: dict[AgentDefinitionID, str] = {}
+        types: dict[AgentDefinitionID, dict[ClaimTypeID, str]] = {}
+        for key, entry in root.items():
             reason = self._entry_error(entry)
             if reason:
-                raise PropertyCatalogError(f"{path}: {property_id!r}: {reason}")
+                raise PropertyCatalogError(f"{path}: {key!r}: {reason}")
+            property_id = AgentDefinitionID(key)
             properties[property_id] = entry["name"]
-            types[property_id] = entry["types"]
+            types[property_id] = {
+                ClaimTypeID(number): name
+                for number, name in entry["types"].items()
+            }
         return properties, types
 
     @staticmethod

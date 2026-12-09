@@ -1,4 +1,5 @@
-from ai_reviewer.claims import Claim, ClaimType
+from ai_reviewer.claims import Claim, ClaimType, ClaimTypeID
+from ai_reviewer.properties import AgentDefinitionID
 
 from ... import ReportChapter
 from ..labels import ReportLabels
@@ -17,15 +18,17 @@ class ClaimTypeGrid:
         :param labels: labels in the report language with the catalog names
         """
         self._labels = labels
-        self._totals: dict[str, int] = {}
-        self._counts: dict[tuple[str, str], int] = {}
-        self._names: dict[tuple[str, str], str] = {}
+        self._totals: dict[AgentDefinitionID, int] = {}
+        self._counts: dict[tuple[AgentDefinitionID, ClaimTypeID], int] = {}
+        self._names: dict[tuple[AgentDefinitionID, ClaimTypeID], str] = {}
         for chapter in chapters:
             for paragraph in chapter.paragraphs:
                 for property_id, claims in paragraph.claims.items():
                     self._add_claims(property_id, claims)
 
-    def _add_claims(self, property_id: str, claims: list[Claim]) -> None:
+    def _add_claims(
+        self, property_id: AgentDefinitionID, claims: list[Claim]
+    ) -> None:
         """
         Count the claims of one property in one paragraph.
 
@@ -54,7 +57,7 @@ class ClaimTypeGrid:
         """
         return sum(self._totals.values())
 
-    def properties(self) -> list[str]:
+    def properties(self) -> list[AgentDefinitionID]:
         """
         List the grid rows: catalog and report properties.
 
@@ -64,7 +67,7 @@ class ClaimTypeGrid:
         property_ids = set(names.property_ids()) | set(self._totals)
         return sorted(property_ids, key=self._labels.property_name)
 
-    def numbers(self) -> list[str]:
+    def numbers(self) -> list[ClaimTypeID]:
         """
         List the grid columns: catalog and report type numbers.
 
@@ -79,7 +82,7 @@ class ClaimTypeGrid:
         return sorted(numbers, key=self._number_key)
 
     @staticmethod
-    def _number_key(number: str) -> tuple[int, int, str]:
+    def _number_key(number: ClaimTypeID) -> tuple[int, int, str]:
         """
         Build the sort key of a type number.
 
@@ -87,12 +90,15 @@ class ClaimTypeGrid:
 
         :return: numeric numbers first by value, others after by text
         """
+        text = number.value
         try:
-            return (0, int(number), number)
+            return (0, int(text), text)
         except ValueError:
-            return (1, 0, number)
+            return (1, 0, text)
 
-    def has_type(self, property_id: str, number: str) -> bool:
+    def has_type(
+        self, property_id: AgentDefinitionID, number: ClaimTypeID
+    ) -> bool:
         """
         Check that a property has a claim type with this number.
 
@@ -104,7 +110,9 @@ class ClaimTypeGrid:
         known = self._labels.names.numbers(property_id)
         return number in known or (property_id, number) in self._counts
 
-    def count(self, property_id: str, number: str) -> int:
+    def count(
+        self, property_id: AgentDefinitionID, number: ClaimTypeID
+    ) -> int:
         """
         Count the claims of a property with a type number.
 
@@ -115,7 +123,7 @@ class ClaimTypeGrid:
         """
         return self._counts.get((property_id, number), 0)
 
-    def property_total(self, property_id: str) -> int:
+    def property_total(self, property_id: AgentDefinitionID) -> int:
         """
         Count the claim objects of a property.
 
@@ -125,7 +133,9 @@ class ClaimTypeGrid:
         """
         return self._totals.get(property_id, 0)
 
-    def claim_type(self, property_id: str, number: str) -> ClaimType:
+    def claim_type(
+        self, property_id: AgentDefinitionID, number: ClaimTypeID
+    ) -> ClaimType:
         """
         Build a claim type of the grid with its first name in the report.
 

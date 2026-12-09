@@ -1,20 +1,26 @@
 import logging
 
-from ai_reviewer.article import MarkedArticle
+from ai_reviewer.article import ChapterName, MarkedArticle, ParagraphID
 from ai_reviewer.claims import Claim, Place
+from ai_reviewer.properties import AgentDefinitionID
 
 from .entities import ReportChapter, ReportParagraph
 
 logger = logging.getLogger(__name__)
 
-type Grouped = dict[str, dict[int, dict[str, list[Claim]]]]
+type Grouped = dict[
+    ChapterName,
+    dict[ParagraphID, dict[AgentDefinitionID, list[Claim]]],
+]
 
 
 class ReportBuilder:
     """Groups property claims by chapter, paragraph and property."""
 
     def build(
-        self, article: MarkedArticle, claims: dict[str, list[Claim]]
+        self,
+        article: MarkedArticle,
+        claims: dict[AgentDefinitionID, list[Claim]],
     ) -> list[ReportChapter]:
         """
         Build the report; skip claims whose place is not in the article.
@@ -72,10 +78,17 @@ class ReportBuilder:
             ReportChapter(chapter, [
                 ReportParagraph(
                     number,
-                    article.paragraph_text(chapter, number),
-                    dict(sorted(by_property.items())),
+                    article.paragraph_text(chapter, number) or "",
+                    dict(
+                        sorted(
+                            by_property.items(),
+                            key=lambda item: str(item[0]),
+                        )
+                    ),
                 )
-                for number, by_property in sorted(paragraphs.items())
+                for number, by_property in sorted(
+                    paragraphs.items(), key=lambda item: item[0].value
+                )
             ])
             for chapter, paragraphs in grouped.items()
             if paragraphs
