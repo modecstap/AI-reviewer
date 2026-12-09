@@ -4,7 +4,6 @@ from pathlib import Path
 from ai_reviewer.article import ArticleText, MarkedArticle
 from ai_reviewer.claims import Claim, ClaimsFormatError, ClaimsParser
 from ai_reviewer.properties import AgentDefinitionID
-from ai_reviewer.report import ReportChapter, ReportFormatError, ReportJson
 
 from .errors import RunDirReadError
 from .files import ARTICLE_FILE, REPORT_FILE
@@ -13,24 +12,21 @@ logger = logging.getLogger(__name__)
 
 
 class RunDirReader:
-    """Reads the article, the property claims and the report of a run dir."""
+    """Reads the article, the property claims and ``report.json`` text."""
 
     def __init__(
         self,
         article_text: ArticleText | None = None,
         claims_parser: ClaimsParser | None = None,
-        report_json: ReportJson | None = None,
     ) -> None:
         """
         Set up the reader.
 
         :param article_text: article text format; default one when omitted
         :param claims_parser: property file parser; default one when omitted
-        :param report_json: ``report.json`` format; default one when omitted
         """
         self._article_text = article_text or ArticleText()
         self._claims_parser = claims_parser or ClaimsParser()
-        self._report_json = report_json or ReportJson()
 
     def read_article(self, run_dir: Path) -> MarkedArticle:
         """
@@ -74,26 +70,17 @@ class RunDirReader:
                 logger.warning("skip property file %s: %s", path.name, error)
         return claims
 
-    def read_report(self, run_dir: Path) -> list[ReportChapter]:
+    def read_report_text(self, run_dir: Path) -> str:
         """
-        Read ``report.json`` of the run dir with texts from ``article.txt``.
+        Read ``report.json`` of the run dir as UTF-8 text.
 
         :param run_dir: run dir ``<output_dir>/<N>/``
 
-        :raises RunDirReadError: when the run dir, ``article.txt`` or
-            ``report.json`` cannot be read
-        :raises ReportFormatError: when ``report.json`` is invalid or names a
-            paragraph missing from ``article.txt``
+        :raises RunDirReadError: when ``report.json`` cannot be read
 
-        :return: chapters in ``report.json`` order
+        :return: the file text
         """
-        article = self.read_article(run_dir)
-        path = run_dir / REPORT_FILE
-        text = self._read(path)
-        try:
-            return self._report_json.read(text, article)
-        except ReportFormatError as error:
-            raise ReportFormatError(f"{path}: {error}") from error
+        return self._read(run_dir / REPORT_FILE)
 
     @staticmethod
     def _property_files(run_dir: Path) -> list[Path]:

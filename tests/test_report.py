@@ -4,15 +4,18 @@ import logging
 import pytest
 
 from ai_reviewer.article import ArticleText, Chapter, ChapterName
-from ai_reviewer.report import ReportBuilder
-from ai_reviewer.run_dir import RunDirReadError, RunDirReader, RunDirWriteError, RunDirWriter
+from ai_reviewer.report import ReportError, ReportFactory
+from ai_reviewer.run_dir import RunDir, RunDirReadError
 from ai_reviewer.splitter import NO_HEADING
 
 
 def write_report(run_dir):
-    reader = RunDirReader()
-    chapters = ReportBuilder().build(reader.read_article(run_dir), reader.read_claims(run_dir))
-    return RunDirWriter().write_report(run_dir, chapters)
+    run_dir = RunDir(run_dir)
+    report = ReportFactory().from_claims(
+        run_dir.read_article(), run_dir.read_claims()
+    )
+    report.write(run_dir.json_write_strategy())
+    return run_dir.path / "report.json"
 
 
 def make_run_dir(tmp_path, chapters, **properties):
@@ -98,7 +101,7 @@ def test_no_claims_and_rerun(tmp_path, caplog):
 @pytest.mark.parametrize("case, error_type", [
     ("no run dir", RunDirReadError),
     ("no article", RunDirReadError),
-    ("report is dir", RunDirWriteError),
+    ("report is dir", ReportError),
 ])
 def test_errors(tmp_path, case, error_type):
     run_dir = make_run_dir(tmp_path, [("A", 1)])

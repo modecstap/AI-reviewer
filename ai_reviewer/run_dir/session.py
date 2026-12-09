@@ -2,12 +2,15 @@ import logging
 from pathlib import Path
 
 from ai_reviewer.ai_pool import AgentStatus
+from ai_reviewer.article import MarkedArticle
+from ai_reviewer.claims import Claim
 from ai_reviewer.properties import AgentDefinitionID
-from ai_reviewer.report import ReportBuilder
+from ai_reviewer.report import Strategy
 from ai_reviewer.report.printer import ReportLabels, ReportPrinter
+from ai_reviewer.report.writing import JsonStrategy, PrintedStrategy
 
+from .files import REPORT_FILE
 from .layout import RunDirs
-from .printed_report import PrintedReport
 from .property_file import PropertyFile
 from .reader import RunDirReader
 from .writer import RunDirWriter
@@ -80,36 +83,50 @@ class RunDir:
                 logger.warning("agent %s failed: %s", agent_id, reason)
                 self._property_file.remove(path)
 
-    def write_report(self, report_builder: ReportBuilder) -> None:
+    def read_article(self) -> MarkedArticle:
         """
-        Build ``report.json`` from the property files of this run dir.
+        Read ``article.txt`` of this run dir.
 
-        :param report_builder: merges article text and claims into chapters
+        :raises RunDirReadError: when the run dir or ``article.txt`` cannot
+            be read
 
-        :raises RunDirReadError: when the run dir cannot be read
-        :raises RunDirWriteError: when ``report.json`` cannot be written
+        :return: the article with paragraph texts, chapters in document order
         """
-        chapters = report_builder.build(
-            self._reader.read_article(self._path),
-            self._reader.read_claims(self._path),
-        )
-        self._writer.write_report(self._path, chapters)
+        return self._reader.read_article(self._path)
 
-    def print_report(
-        self, report_printer: ReportPrinter, labels: ReportLabels
-    ) -> None:
+    def read_claims(self) -> dict[AgentDefinitionID, list[Claim]]:
         """
-        Print ``report.json`` as HTML, CSS and PDF in this run dir.
+        Read the claims of every property file; skip broken files.
 
-        :param report_printer: renders chapters to HTML, CSS and PDF
+        :raises RunDirReadError: when the run dir cannot be listed
+
+        :return: claims by property id, files sorted by path
+        """
+        return self._reader.read_claims(self._path)
+
+    def read_report_text(self) -> str:
+        """
+        Read ``report.json`` of this run dir as UTF-8 text.
+
+        :raises RunDirReadError: when the file cannot be read
+
+        :return: the file text
+        """
+        return self._reader.read_report_text(self._path)
+
+    def json_write_strategy(self) -> Strategy:
+        """Write strategy for ``report.json`` in this run dir."""
+        return JsonStrategy(self._path / REPORT_FILE)
+
+    def printed_write_strategy(
+        self, printer: ReportPrinter, labels: ReportLabels
+    ) -> Strategy:
+        """
+        Write strategy for HTML, CSS and PDF in this run dir.
+
+        :param printer: renders chapters to HTML, CSS and PDF
         :param labels: labels of the report language with catalog names
 
-        :raises RunDirReadError: when the run dir files cannot be read
-        :raises ReportError: when the report is invalid or cannot be printed
-        :raises RunDirWriteError: when a printed file cannot be written
+        :return: strategy that writes the three printed files
         """
-        chapters = self._reader.read_report(self._path)
-        html = report_printer.html(chapters, labels)
-        css = report_printer.css()
-        printed = PrintedReport(html, css, report_printer.pdf(html, css))
-        self._writer.write_printed(self._path, printed)
+        return PrintedStrategy(printer, labels, self._path)

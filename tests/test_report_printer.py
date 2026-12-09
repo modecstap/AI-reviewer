@@ -9,14 +9,14 @@ import pytest
 from ai_reviewer.article import ArticleText, Chapter, ChapterName, ParagraphID
 from ai_reviewer.claims import Claim, Place
 from ai_reviewer.properties import AgentDefinitionID, PropertyCatalog
-from ai_reviewer.report import ReportChapter, ReportFormatError, ReportParagraph
+from ai_reviewer.report import ReportChapter, ReportFactory, ReportFormatError, ReportParagraph
 from ai_reviewer.report.printer import ENGLISH_LABELS, RUSSIAN_LABELS, ReportPrinter
 from ai_reviewer.report.printer.claim_pages import ClaimPagesRenderer
 from ai_reviewer.report.printer.pdf import ParagraphPageBreaks, PdfRenderer
 from ai_reviewer.report.printer.printer import STYLESHEET
 from ai_reviewer.report.printer.statistics import StatisticsPageRenderer
 from ai_reviewer.report.printer.title_page import TitlePageRenderer
-from ai_reviewer.run_dir import PrintedReport, RunDirReadError, RunDirReader, RunDirWriter
+from ai_reviewer.run_dir import PrintedReport, RunDir, RunDirReadError, RunDirWriter
 from ai_reviewer.splitter import NO_HEADING
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,9 +50,16 @@ def make_run_dir(tmp_path, chapters, report):
     return run_dir
 
 
+def load_report(run_dir):
+    run_dir = RunDir(run_dir)
+    return ReportFactory().from_json(
+        run_dir.read_report_text(), run_dir.read_article()
+    ).chapters
+
+
 def sample_report(tmp_path):
     chapters = [(NO_HEADING, ["n"]), ("Введение", ["p1 <b> & x\nline2", "p2", "p3"]), ("Пусто", ["e"])]
-    return RunDirReader().read_report(make_run_dir(tmp_path, chapters, SAMPLE_REPORT))
+    return load_report(make_run_dir(tmp_path, chapters, SAMPLE_REPORT))
 
 
 def test_content_order_and_escaping(tmp_path):
@@ -129,7 +136,7 @@ def test_quote_highlights():
 
 
 def test_empty_report(tmp_path):
-    html = printer.html(RunDirReader().read_report(make_run_dir(tmp_path, [("A", ["a"])], [])), RU)
+    html = printer.html(load_report(make_run_dir(tmp_path, [("A", ["a"])], [])), RU)
 
     assert "<strong>0</strong>" in html
     assert 'class="chapter"' not in html and "Претензии по свойствам" not in html
@@ -215,7 +222,7 @@ def test_errors(tmp_path, case, error_type):
         (run_dir / "report.json").write_text(json.dumps([{"chapter": "A", "claims": [{"paragraph": 2}]}]), encoding="utf-8")
 
     with pytest.raises(error_type):
-        RunDirReader().read_report(run_dir)
+        load_report(run_dir)
 
 
 def test_css():
@@ -262,6 +269,31 @@ def test_paragraph_page_breaks():
     assert start(1, 4)[0] == end_page(1, 3)
     assert start(1, 5)[1] == start(1, 3)[1] and end_page(1, 5) > start(1, 5)[0]
     assert start(2, 1)[1] > start(1, 3)[1] and end_page(2, 1) > start(2, 1)[0]
+
+
+class _PrinterStub:
+    def html(self, chapters, labels):
+        return "<p>ж</p>"
+
+    def css(self):
+        return "/* ж */"
+
+    def pdf(self, html, css):
+        return b"%PDF-x"
+
+
+def test_printed_strategy_writes_files(tmp_path):
+    run_dir = RunDir(make_run_dir(tmp_path, [("A", ["a"])], []))
+    report = ReportFactory().from_json(
+        run_dir.read_report_text(), run_dir.read_article()
+    )
+    stub = _PrinterStub()
+    report.write(run_dir.printed_write_strategy(stub, RU))
+    report.write(run_dir.printed_write_strategy(stub, RU))
+
+    assert (run_dir.path / "report.html").read_text(encoding="utf-8") == "<p>ж</p>"
+    assert (run_dir.path / "report.css").read_text(encoding="utf-8") == "/* ж */"
+    assert (run_dir.path / "report.pdf").read_bytes() == b"%PDF-x"
 
 
 def test_writer_saves_and_overwrites(tmp_path):

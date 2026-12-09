@@ -1,17 +1,20 @@
-"""Build the report of one run dir: claims of every property grouped by
-chapter, paragraph and property; the ``report.json`` format.
+"""In-memory report document, factory and write strategies.
+
+The ``report.json`` format is owned here as internals.
 """
 
-from .builder import ReportBuilder
 from .entities import ReportChapter, ReportParagraph
 from .errors import ReportError, ReportFormatError
-from .json_format import ReportJson
+from .document import Report
+from .factory import ReportFactory
+from .writing import Strategy
 
 __all__ = [
-    "ReportBuilder",
+    "Report",
     "ReportChapter",
     "ReportError",
+    "ReportFactory",
     "ReportFormatError",
-    "ReportJson",
     "ReportParagraph",
+    "Strategy",
 ]

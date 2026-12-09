@@ -7,7 +7,7 @@ from ai_reviewer.ai_pool import AIPool, AgentStatus, NoAgentsError
 from ai_reviewer.ai_pool.cursor import CursorAgentFactory
 from ai_reviewer.brief import PromptBuilder, PropertyDocsError
 from ai_reviewer.properties import AgentDefinitionID, PropertyCatalog
-from ai_reviewer.report import ReportBuilder
+from ai_reviewer.report import ReportFactory
 from ai_reviewer.report.printer import RUSSIAN_LABELS, ReportLabels, ReportPrinter
 from ai_reviewer.run_dir import RunDir, RunDirs
 
@@ -28,7 +28,7 @@ class ReviewRun:
         self._agent_factory = CursorAgentFactory(MODEL)
         self._run_dirs = RunDirs()
         self._prompt_builder = PromptBuilder()
-        self._report_builder = ReportBuilder()
+        self._report_factory = ReportFactory()
         self._report_printer = ReportPrinter()
 
     def run(self, text: str, output_dir: Path) -> RunDir:
@@ -43,7 +43,8 @@ class ReviewRun:
         :raises PoolStartError: when the agents cannot start
         :raises PropertyDocsError: when every property's docs cannot be read
         :raises MissingApiKeyError: when ``CURSOR_API_KEY`` is not set
-        :raises ReportError: when the report cannot be built or printed
+        :raises ReportError: when the report cannot be built, written or
+            printed
         :raises RunDirReadError: when a run dir file cannot be read
         :raises RunDirWriteError: when a run dir file cannot be written
 
@@ -54,8 +55,13 @@ class ReviewRun:
             self._catalog.names(RUSSIAN_LABELS.language)
         )
         run_dir = self.run_agents(self._catalog, text, output_dir)
-        run_dir.write_report(self._report_builder)
-        run_dir.print_report(self._report_printer, labels)
+        report = self._report_factory.from_claims(
+            run_dir.read_article(), run_dir.read_claims()
+        )
+        report.write(run_dir.json_write_strategy())
+        report.write(run_dir.printed_write_strategy(
+            self._report_printer, labels
+        ))
         return run_dir
 
     def run_agents(
