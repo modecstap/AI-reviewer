@@ -20,7 +20,6 @@ packages = [
     "ai_reviewer.claims",
     "ai_reviewer.brief",
     "ai_reviewer.ai_pool",
-    "ai_reviewer.ai_pool.agent",
     "ai_reviewer.ai_pool.cursor",
     "ai_reviewer.report",
     "ai_reviewer.report.printer",

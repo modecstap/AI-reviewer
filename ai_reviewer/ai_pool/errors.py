@@ -8,15 +8,3 @@ class PoolStartError(Exception):
 
 class NoAgentsError(PoolStartError):
     """No agents are registered."""
-
-
-class MissingApiKeyError(PoolStartError):
-    """The API key of the agent backend is not set."""
-
-
-class RunDirError(PoolStartError):
-    """The run dir cannot be created or filled."""
-
-
-class BridgeLaunchError(PoolStartError):
-    """The agent backend cannot be launched."""

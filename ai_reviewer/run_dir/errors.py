@@ -3,9 +3,4 @@ class RunDirReadError(Exception):
 
 
 class RunDirWriteError(OSError):
-    """
-    A run dir file cannot be written.
-
-    It is an ``OSError`` so that ``RunDirs.create`` meets the contract of the
-    ``ai_pool.RunDirLayout`` port.
-    """
+    """A run dir file cannot be written."""

@@ -1,5 +1,4 @@
-from ai_reviewer.properties import AgentDefinition
-
+from .agent import Agent
 from .errors import DuplicateAgentError
 
 
@@ -8,10 +7,10 @@ class AgentRegistry:
 
     def __init__(self) -> None:
         """Set up an empty registry."""
-        self._agents: list[AgentDefinition] = []
+        self._agents: list[Agent] = []
 
     @property
-    def agents(self) -> tuple[AgentDefinition, ...]:
+    def agents(self) -> tuple[Agent, ...]:
         """
         Registered agents.
 
@@ -19,7 +18,7 @@ class AgentRegistry:
         """
         return tuple(self._agents)
 
-    def add(self, agent: AgentDefinition) -> None:
+    def add(self, agent: Agent) -> None:
         """
         Register an agent.
 

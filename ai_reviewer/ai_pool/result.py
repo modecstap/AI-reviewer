@@ -1,12 +1,10 @@
 from dataclasses import dataclass
-from pathlib import Path
 
-from .agent import AgentStatus
+from .status import AgentStatus
 
 
 @dataclass(frozen=True)
 class PoolResult:
-    """Run dir of one ``execute`` and the status of every agent by property id."""
+    """Status of every agent by id from one ``execute``."""
 
-    run_dir: Path
     statuses: dict[str, AgentStatus]
