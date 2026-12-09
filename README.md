@@ -18,7 +18,7 @@ AI-reviewer is a command-line tool that reviews an academic article in `.docx` f
 
 ## About
 
-AI-reviewer takes an academic article (`.docx`) and splits it into chapters and paragraphs. Then it runs AI agents in parallel, one per academic-writing property. Each agent reads the article and writes its claims: a quote from the text, the violation types, and a description of the problem. When all agents finish, the tool merges their claims into one report, grouped by chapter and paragraph, and prints it as HTML and PDF.
+AI-reviewer takes an academic article (`.docx`) and splits it into chapters and paragraphs. Then it runs AI agents in parallel, one per academic-writing property. Each agent reads the article and writes its claims: a quote from the text, the violation types, a description of the problem, and suggested corrections. When all agents finish, the tool merges their claims into one report, grouped by chapter and paragraph, and prints it as HTML and PDF.
 
 Today the project is a CLI tool. The full spec of the file formats is in [.agents/docs/purpose.md](.agents/docs/purpose.md) (in Russian).
 

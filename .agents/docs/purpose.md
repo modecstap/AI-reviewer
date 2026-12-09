@@ -38,7 +38,8 @@ output_dir - папка с подпапками прогонов ревью. CLI
             },
             ...
         ],
-        problem: string
+        problem: string,
+        corrections: [string, ...]
     },
 ]
 
@@ -50,7 +51,7 @@ report.json - дисковая форма `Report` в `<output_dir>/<N>/`. `Repo
             {
                 "paragraph": num,
                 "<property>": [
-                    {quote: string, types: [{number: num, name: string}, ...], problem: string},
+                    {quote: string, types: [{number: num, name: string}, ...], problem: string, corrections: [string, ...]},
                     ...
                 ],
                 ...
