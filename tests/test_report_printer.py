@@ -26,6 +26,8 @@ from ai_reviewer.run_dir import PrintedReport, RunDir, RunDirReadError, RunDirWr
 from ai_reviewer.splitter import NO_HEADING
 
 ROOT = Path(__file__).resolve().parent.parent
+FIXTURE_RUN = Path(__file__).resolve().parent / "fixtures" / "printed_report"
+FIXTURE_PDF = FIXTURE_RUN / "report.pdf"
 CATALOG = PropertyCatalog(ROOT / "properties")
 RU = RUSSIAN_LABELS.with_names(CATALOG.names("ru"))
 EN = ENGLISH_LABELS.with_names(CATALOG.names("en"))
@@ -61,6 +63,25 @@ def load_report(run_dir):
     return ReportFactory().from_json(
         run_dir.read_report_text(), run_dir.read_article()
     ).chapters
+
+
+def copy_fixture_run_dir(tmp_path):
+    run_dir = tmp_path / "1"
+    run_dir.mkdir()
+    for name in ("article.txt", "report.json"):
+        text = (FIXTURE_RUN / name).read_text(encoding="utf-8")
+        (run_dir / name).write_text(text, encoding="utf-8", newline="")
+    return run_dir
+
+
+def laid_out_text(html, css):
+    pages = PdfRenderer(STYLESHEET).document(html, css).pages
+    return "".join(
+        box.text
+        for page in pages
+        for box in page._page_box.descendants()
+        if hasattr(box, "text")
+    )
 
 
 def sample_report(tmp_path):
@@ -271,6 +292,32 @@ def test_pdf(tmp_path):
     html = printer.html(sample_report(tmp_path), RU)
 
     assert printer.pdf(html, printer.css()).startswith(b"%PDF-")
+
+
+def test_builds_report_pdf_from_fixture(tmp_path):
+    run_dir = RunDir(copy_fixture_run_dir(tmp_path))
+    report = ReportFactory().from_json(
+        run_dir.read_report_text(), run_dir.read_article()
+    )
+    report.write(WriteStrategyFactory().printed(printer, RU, run_dir.path))
+
+    pdf_path = run_dir.path / "report.pdf"
+    pdf_bytes = pdf_path.read_bytes()
+    assert pdf_path.is_file() and pdf_bytes.startswith(b"%PDF-") and len(pdf_bytes) > 0
+    FIXTURE_PDF.write_bytes(pdf_bytes)
+
+    text = laid_out_text(
+        (run_dir.path / "report.html").read_text(encoding="utf-8"),
+        (run_dir.path / "report.css").read_text(encoding="utf-8"),
+    )
+    assert "безусловно, является наиболее эффективным подходом" in text
+    assert "Гипотеза подана как установленный факт." in text
+    assert "Исследователи давно доказали" in text
+    assert "Описание параметров установки стоит послерезультатов измерений." in text
+    assert "Корректировки" in text
+    assert "может рассматриваться как эффективный" in text
+    assert "Перед изложением результатов следует" in text
+    assert "VSRT" in text and "09.10.2026" in text and "Всего претензий 3" in text
 
 
 def make_chapter(name, sizes):
