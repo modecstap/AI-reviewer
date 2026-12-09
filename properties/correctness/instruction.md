@@ -1,6 +1,6 @@
 # How to assess an article for correctness
 
-Assess the article against `reference.md`. Return a list of places with their problems. Name each type as in the handbook. Do not rewrite the whole article.
+Assess the article against `reference.md`. Return a list of places with their problems. Name each type with a title from the Violation types list in the handbook. If none of the other listed types fits, use Other. Do not rewrite the whole article.
 
 ## Where to look
 
@@ -18,8 +18,8 @@ An at-risk term is a word that, in this article, names a method, construct, samp
 
 1. Find an at-risk term or a wording from which the subject, measure, or the sources and quantity cannot be established.
 2. Answer the questions from the "Assessment questions" section of the handbook. A violation is an answer that matches the "Violation if" column.
-3. The handbook markers only show where to look. A single word by itself is not a violation.
-4. If there is a violation, record the place. In the problem, name the violation and say in words how to fix it by the rule of the corresponding type: the fix hint. Do not write a ready replacement of the quote. The steps below say what the fix hint advises.
+3. A single word by itself is not a violation.
+4. If there is a violation, record the place. In the problem, name the problem and say in words what must change: the fix hint. Do not paste a ready replacement of the quote. Do not follow a per-type recipe from the handbook. The steps below say what the fix hint advises.
 5. In the fix hint, restore to the word the meaning that is already distinguishable from the text of the article. Keep the needed term. Replace an everyday word with the term that the article already uses for the same concept. Remove a rare word that carries no distinct concept. Leave one object one name from the objective to the conclusions.
 6. Replace an evaluation of degree with a quantity, criterion, or comparison that is already in the article. Replace a vague quantity with the sources, periods, and objects that the article has already named.
 7. Do not add a field-specific term that is not in the article and does not follow from the text. Do not add percentages, thresholds, periods, or authors that are not in the article. If the meaning is ambiguous and the author has not fixed it, name in the fix hint the words of the article that fix it, or write in the problem which meaning needs to be defined. If there is no measure, remove the evaluation and write in the problem which quantity is missing.
@@ -40,12 +40,10 @@ Do not add to the list:
 
 Precision does not require all qualifications in every sentence.
 
-Samples of an appropriate term and a verifiable wording are in the "Acceptable usage" section of the handbook.
-
 ## Check before returning
 
 - The quote appears verbatim in the article.
 - The fragment violates the handbook and does not fall under "What to keep".
 - The fix hint preserves the concept that the text already distinguishes and does not insert a term that the article does not provide.
 - The fix hint makes the claim verifiable with information already in the article and adds nothing new.
-- The type is taken from the handbook.
+- The type is a title from the handbook's Violation types list. Use Other when no other listed type fits.

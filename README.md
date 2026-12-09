@@ -119,7 +119,7 @@ ai_reviewer/            Python package
 properties/             one dir per property
   <property>/
     instruction.md      prompt for the review agent of the property
-    reference.md        criteria handbook the instruction relies on
+    reference.md        criteria handbook: Definition, Assessment questions, numbered type titles under Violation types (including Other). Not per-type examples or fix recipes
   IO-structure.md       shared input/output contract of all agents
   translation/          property and type names per language (not a property)
 tests/                  pytest tests
@@ -148,7 +148,7 @@ To add a property:
 
 1. Create `properties/<id>/`. The dir name is the property id, used in `<id>.json` and as the key in `report.json`.
 2. Add `instruction.md` — the prompt for the review agent. Follow the shared contract in [properties/IO-structure.md](properties/IO-structure.md).
-3. Add `reference.md` — the criteria handbook. List violation types as `### N.` headings under `## Violation types`; `N` is the type number.
+3. Add `reference.md` — the criteria handbook. List violation types as `### N.` headings under `## Violation types`; `N` is the type number. Headings are titles only (no per-type body). The last type is Other.
 4. Optional: add Russian names of the property and its types to `properties/translation/ru.json`. Without a translation, the report prints the original name.
 
 Every subdir of `properties/` with both `instruction.md` and `reference.md` is a property, except `translation/`.

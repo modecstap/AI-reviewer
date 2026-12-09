@@ -7,7 +7,7 @@ from ai_reviewer.properties import AgentDefinitionID, PropertyCatalog, PropertyC
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = PropertyCatalog(ROOT / "properties")
-TYPE_COUNTS = {"caution": 9, "conciseness": 7, "consistency": 6, "correctness": 14, "impersonality": 8, "literacy": 8, "structure": 8}
+TYPE_COUNTS = {"caution": 10, "conciseness": 8, "consistency": 7, "correctness": 15, "impersonality": 9, "literacy": 9, "structure": 9}
 IDS = [AgentDefinitionID(name) for name in TYPE_COUNTS]
 
 

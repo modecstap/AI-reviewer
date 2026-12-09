@@ -25,7 +25,7 @@ Python ≥ 3.12; run from repo root.
 - `ai_reviewer/report/` — builds the report and owns the `report.json` format; `printer/` renders it as HTML/CSS/PDF.
 - `ai_reviewer/run_dir/` — `RunDir` session, numbering, `PropertyFile`, reading and writing `report.json` and the printed files.
 - `tests/` — pytest tests; `tests/data/` — sample articles.
-- `properties/<property>/instruction.md` — prompt for the review agent of that property; `reference.md` — the property's criteria handbook the instruction relies on. One dir per property; the dir name is the property id: `<output_dir>/<N>/<id>.json`, the `report.json` key and the key in `properties/translation/<lang>.json`. `translation/` is not a property.
+- `properties/<property>/instruction.md` — prompt for the review agent of that property; `reference.md` — required criteria handbook: Definition, Assessment questions, numbered type titles under Violation types (including Other). Not per-type examples or fix recipes. One dir per property; the dir name is the property id: `<output_dir>/<N>/<id>.json`, the `report.json` key and the key in `properties/translation/<lang>.json`. `translation/` is not a property.
 - `.agents/docs/` — agent-facing docs (index below).
 
 ## Docs
