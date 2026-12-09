@@ -1,5 +1,5 @@
-"""Cursor SDK adapter of the agent launcher port."""
+"""Cursor SDK adapter that builds one agent per property."""
 
-from .launcher import CursorAgentLauncher
+from .factory import CursorAgentFactory, MissingApiKeyError
 
-__all__ = ["CursorAgentLauncher"]
+__all__ = ["CursorAgentFactory", "MissingApiKeyError"]

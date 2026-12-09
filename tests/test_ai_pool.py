@@ -1,7 +1,10 @@
+import contextlib
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from cursor_sdk import CursorAgentError
 
 from ai_reviewer.ai_pool import (
     AIPool,
@@ -10,6 +13,8 @@ from ai_reviewer.ai_pool import (
     DuplicateAgentError,
     NoAgentsError,
 )
+from ai_reviewer.ai_pool.cursor import CursorAgentFactory, MissingApiKeyError
+from ai_reviewer.ai_pool.cursor import agent as cursor_agent_module
 
 
 class FakeAgent:
@@ -87,3 +92,104 @@ def test_add_agent_rejects_duplicate_id():
 
     with pytest.raises(DuplicateAgentError, match="agent 'alpha' is already registered"):
         pool.add_agent(FakeAgent("alpha"))
+
+
+def test_cursor_factory_check_blank_key(monkeypatch):
+    monkeypatch.setenv("CURSOR_API_KEY", " ")
+    with pytest.raises(MissingApiKeyError, match="CURSOR_API_KEY is not set"):
+        CursorAgentFactory("model").check()
+
+
+def test_cursor_agent_run_outcomes(tmp_path, monkeypatch):
+    calls, outcomes = [], iter(
+        ["finished", "error", CursorAgentError("boom", request_id="r1")]
+    )
+    launch_workspaces = []
+
+    def prompt(prompt, options, client):
+        calls.append(options)
+        outcome = next(outcomes)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return SimpleNamespace(id="r", status=outcome)
+
+    def launch_bridge(workspace):
+        launch_workspaces.append(workspace)
+        return contextlib.nullcontext("client")
+
+    monkeypatch.setattr(
+        cursor_agent_module, "CursorClient",
+        SimpleNamespace(launch_bridge=launch_bridge),
+    )
+    monkeypatch.setattr(
+        cursor_agent_module, "Agent", SimpleNamespace(prompt=prompt),
+    )
+    monkeypatch.setenv("CURSOR_API_KEY", "key")
+    factory = CursorAgentFactory("model")
+    agent = factory.create("alpha", "p", tmp_path)
+
+    agent.run()
+    with pytest.raises(AgentRunError, match="^run status: error$"):
+        factory.create("alpha", "p", tmp_path).run()
+    with pytest.raises(AgentRunError, match="^prompt failed: CursorAgentError"):
+        factory.create("alpha", "p", tmp_path).run()
+
+    options = calls[0]
+    assert (options.model, options.api_key, options.local.cwd) == (
+        "model", "key", str(tmp_path),
+    )
+    assert options.agent_id.startswith("agent-")
+    assert options.agent_id != calls[1].agent_id
+    assert launch_workspaces == [str(tmp_path)] * 3
+
+
+def test_cursor_agent_launch_failure(tmp_path, monkeypatch):
+    def launch_bridge(workspace):
+        raise OSError("down")
+
+    monkeypatch.setattr(
+        cursor_agent_module, "CursorClient",
+        SimpleNamespace(launch_bridge=launch_bridge),
+    )
+    monkeypatch.setenv("CURSOR_API_KEY", "key")
+    agent = CursorAgentFactory("model").create("alpha", "p", tmp_path)
+
+    with pytest.raises(AgentPrepareError, match="cannot launch Cursor bridge: down"):
+        agent.run()
+
+
+def test_cursor_agents_use_separate_bridges(tmp_path, monkeypatch):
+    opened = []
+
+    class Bridge:
+        def __init__(self, workspace: str) -> None:
+            self.workspace = workspace
+
+        def __enter__(self):
+            opened.append(self.workspace)
+            return f"client-{self.workspace}"
+
+        def __exit__(self, *args) -> None:
+            pass
+
+    def prompt(prompt, options, client):
+        return SimpleNamespace(id="r", status="finished")
+
+    monkeypatch.setattr(
+        cursor_agent_module, "CursorClient",
+        SimpleNamespace(launch_bridge=lambda workspace: Bridge(workspace)),
+    )
+    monkeypatch.setattr(
+        cursor_agent_module, "Agent", SimpleNamespace(prompt=prompt),
+    )
+    monkeypatch.setenv("CURSOR_API_KEY", "key")
+    factory = CursorAgentFactory("model")
+    dir_a = tmp_path / "a"
+    dir_b = tmp_path / "b"
+    dir_a.mkdir()
+    dir_b.mkdir()
+
+    factory.create("one", "p", dir_a).run()
+    factory.create("two", "p", dir_b).run()
+
+    assert opened == [str(dir_a), str(dir_b)]
