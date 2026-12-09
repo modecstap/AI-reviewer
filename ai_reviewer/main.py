@@ -1,11 +1,13 @@
 import argparse
+import logging
 import sys
 from pathlib import Path
 
 from cursor_sdk import ModelParameterValue, ModelSelection
 
-from ai_reviewer.ai_pool import AIPool, PoolStartError
-from ai_reviewer.ai_pool.cursor import CursorAgentLauncher
+from ai_reviewer.ai_pool import AIPool, NoAgentsError, PoolStartError
+from ai_reviewer.ai_pool.cursor import CursorAgentFactory, MissingApiKeyError
+from ai_reviewer.brief import PromptBuilder, PropertyDocsError, PropertyFile
 from ai_reviewer.article import ArticleText
 from ai_reviewer.properties import PropertyCatalog, PropertyCatalogError
 from ai_reviewer.report import ReportBuilder, ReportError
@@ -29,6 +31,7 @@ MODEL = ModelSelection(
     params=(ModelParameterValue(id="fast", value="false"),),
 )
 PROPERTIES_DIR = Path("properties")
+logger = logging.getLogger(__name__)
 
 
 class ReviewCommandLine:
@@ -51,6 +54,8 @@ class ReviewCommandLine:
             ArticleReadError,
             PropertyCatalogError,
             PoolStartError,
+            PropertyDocsError,
+            MissingApiKeyError,
             ReportError,
             RunDirReadError,
             RunDirWriteError,
@@ -71,6 +76,8 @@ class ReviewCommandLine:
         :raises PropertyCatalogError: when the property catalog or its
             translation cannot be read
         :raises PoolStartError: when the agents cannot start
+        :raises PropertyDocsError: when every property's docs cannot be read
+        :raises MissingApiKeyError: when ``CURSOR_API_KEY`` is not set
         :raises ReportError: when the report cannot be built or printed
         :raises RunDirReadError: when a run dir file cannot be read
         :raises RunDirWriteError: when a run dir file cannot be written
@@ -99,15 +106,53 @@ class ReviewCommandLine:
         :param text: marked-up article text
         :param output_dir: dir of numbered run dirs
 
-        :raises PropertyCatalogError: when the catalog cannot be read
-        :raises PoolStartError: when the agents cannot start
+        :raises PropertyDocsError: when every property's docs cannot be read
+        :raises MissingApiKeyError: when ``CURSOR_API_KEY`` is not set
+        :raises PoolStartError: when no agents can run
 
         :return: the new run dir
         """
-        pool = AIPool(CursorAgentLauncher(MODEL), RunDirs())
+        factory = CursorAgentFactory(MODEL)
+        factory.check()
+        run_dirs = RunDirs()
+        run_dir = run_dirs.create(output_dir, text)
+        prompts: dict[str, str] = {}
+        first_docs_error: PropertyDocsError | None = None
+        builder = PromptBuilder()
         for definition in catalog.agents():
-            pool.add_agent(definition)
-        return pool.execute(text, output_dir).run_dir
+            try:
+                prompts[definition.id] = builder.build(
+                    definition,
+                    run_dirs.article_file(run_dir),
+                    run_dirs.property_file(run_dir, definition.id),
+                )
+            except PropertyDocsError as error:
+                logger.warning("agent %s failed: %s", definition.id, error)
+                if first_docs_error is None:
+                    first_docs_error = error
+        if not prompts:
+            run_dirs.remove(run_dir)
+            if first_docs_error is not None:
+                raise first_docs_error
+            raise NoAgentsError("no agents registered")
+        pool = AIPool()
+        launched: list[str] = []
+        for agent_id, prompt in prompts.items():
+            pool.add_agent(factory.create(agent_id, prompt, run_dir))
+            launched.append(agent_id)
+        statuses = pool.execute().statuses
+        property_file = PropertyFile()
+        for agent_id in launched:
+            path = run_dirs.property_file(run_dir, agent_id)
+            status = statuses[agent_id]
+            if not status.ok:
+                property_file.remove(path)
+                continue
+            reason = property_file.check(path)
+            if reason is not None:
+                logger.warning("agent %s failed: %s", agent_id, reason)
+                property_file.remove(path)
+        return run_dir
 
     @staticmethod
     def _write_report(run_dir: Path) -> None:
