@@ -1,6 +1,6 @@
 # How to assess an article for impersonality
 
-Assess the article against `reference.md`. Return a list of places with their problems. Name each type with a title from the Violation types list in the handbook. If none of the other listed types fits, use Other. Do not rewrite the whole article.
+Assess the article against `reference.md`. Return a list of places with their problems and corrections. Name each type with a title from the Violation types list in the handbook. If none of the other listed types fits, use Other. Do not rewrite the whole article.
 
 ## Where to look
 
@@ -13,9 +13,9 @@ A sentence at risk is a sentence whose semantic focus becomes "I", "we", convict
 1. Find such a sentence.
 2. Answer the questions from the "Assessment questions" section of the handbook. A violation is an answer that matches the "Violation if" column.
 3. A single word by itself is not a violation.
-4. If there is a violation, record the place. In the problem, name the problem and say in words what must change: the fix hint. Do not paste a ready replacement of the quote. Do not follow a per-type recipe from the handbook. The steps below say what the fix hint advises.
-5. In the fix hint, put at the focus the result, procedure, or material. Remove colloquial evaluation, exclamation, demands for agreement, and the author's self-attestation. Keep the research action that the pronoun already names.
-6. Do not add numbers, comparisons, or indicators that are not in the article. If no result stands behind a conviction or an evaluation, advise removing it.
+4. If there is a violation, record the place and the corrections. In the problem, name the problem only. Put ready replacement wordings of the quote in corrections. Do not follow a per-type recipe from the handbook. The steps below say how to write the correction strings.
+5. In the correction, put at the focus the result, procedure, or material. Remove colloquial evaluation, exclamation, demands for agreement, and the author's self-attestation. Keep the research action that the pronoun already names.
+6. Do not add numbers, comparisons, or indicators that are not in the article. If no result stands behind a conviction or an evaluation, write in the problem that it should be removed and leave corrections empty.
 7. Keep "we" for a completed action if no prohibition by the publication can be seen from the text. Remove an assessment attached to the same "we". If the publication explicitly requires an impersonal construction and this is stated in the article or in the review assignment, change only the grammar.
 
 ## What to keep
@@ -33,5 +33,5 @@ Do not add to the list:
 
 - The quote is present verbatim in the article.
 - The fragment violates the handbook and does not fall under "What to keep".
-- The fix hint keeps the named action and the already reported result, removes only the assessment, emotion, and appeal, and adds no information that is not in the article.
+- The correction keeps the named action and the already reported result, removes only the assessment, emotion, and appeal, and adds no information that is not in the article.
 - The type is a title from the handbook's Violation types list. Use Other when no other listed type fits.
