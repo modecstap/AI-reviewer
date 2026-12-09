@@ -2,8 +2,10 @@ import argparse
 import sys
 from pathlib import Path
 
+from ai_reviewer.article import ArticleText
 from ai_reviewer.errors import ReviewError
 from ai_reviewer.review import ReviewRun
+from ai_reviewer.splitter import ArticleParser
 
 
 class ReviewCommandLine:
@@ -18,10 +20,11 @@ class ReviewCommandLine:
         :return: exit code: 0 on success, 1 on an expected failure
         """
         options = self._argument_parser().parse_args(arguments)
+        article = Path(options.article)
+        output_dir = Path(options.output_dir)
         try:
-            run_dir = ReviewRun().run(
-                Path(options.article), Path(options.output_dir)
-            )
+            text = ArticleText().write(ArticleParser().parse(article))
+            run_dir = ReviewRun().run(text, output_dir)
         except ReviewError as error:
             print(f"error: {error}", file=sys.stderr)
             return 1
