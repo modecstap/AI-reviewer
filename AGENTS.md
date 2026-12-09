@@ -18,7 +18,8 @@ Python ≥ 3.12; run from repo root.
 - `ai_reviewer/splitter/` — `.docx` → chapters.
 - `ai_reviewer/properties/` — catalog of `properties/`: agent definitions, type numbers, translations.
 - `ai_reviewer/claims/` — `Claim` and the `<property>.json` parser.
-- `ai_reviewer/ai_pool/` — `AIPool`: runs one agent per property in parallel in a new run dir; `cursor/` — the Cursor SDK adapter, needs `CURSOR_API_KEY`.
+- `ai_reviewer/brief/` — review prompt from `AgentDefinition` and run-dir paths; accept `<id>.json` after the pool (`ClaimsParser`).
+- `ai_reviewer/ai_pool/` — abstract agent and parallel `execute`; `cursor/` factory builds one Cursor agent per id (own bridge, `CURSOR_API_KEY`). No prompt assembly, no claims parse, no numbered run dir.
 - `ai_reviewer/report/` — builds the report and owns the `report.json` format; `printer/` renders it as HTML/CSS/PDF.
 - `ai_reviewer/run_dir/` — run dir files: numbering, reading, writing `report.json` and the printed files.
 - `tests/` — pytest tests; `tests/data/` — sample articles.
