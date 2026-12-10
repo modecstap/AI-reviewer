@@ -1,4 +1,5 @@
 import argparse
+import logging
 import sys
 from pathlib import Path
 
@@ -20,6 +21,7 @@ class ReviewCommandLine:
         :return: exit code: 0 on success, 1 on an expected failure
         """
         options = self._argument_parser().parse_args(arguments)
+        logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
         article = Path(options.article)
         output_dir = Path(options.output_dir)
         try:

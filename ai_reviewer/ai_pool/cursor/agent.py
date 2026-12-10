@@ -56,9 +56,6 @@ class CursorAgent:
             options = dataclasses.replace(
                 self._options, agent_id=cursor_agent_id
             )
-            logger.info(
-                "agent %s starting, agent_id=%s", self.id, cursor_agent_id
-            )
             try:
                 result = Agent.prompt(self.context, options, client=client)
             except CursorAgentError as error:

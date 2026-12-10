@@ -57,6 +57,7 @@ class AIPool:
 
         :return: ok status, or failed status with the reason
         """
+        logger.info("agent %s starting", agent.id)
         try:
             agent.run()
         except (AgentPrepareError, AgentRunError) as error:
