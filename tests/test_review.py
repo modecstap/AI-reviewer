@@ -79,15 +79,10 @@ def test_mixed_property_docs_and_agents(tmp_path, monkeypatch):
         "ai_reviewer.review.run.CursorAgentFactory", FakeCursorAgentFactory
     )
 
-    run_dir = ReviewRun().run_agents(
-        catalog, "article text", tmp_path / "runs"
-    )
+    with pytest.raises(PropertyDocsError, match="^cannot read property docs:"):
+        ReviewRun().run_agents(catalog, "article text", tmp_path / "runs")
 
-    path = run_dir.path
-    assert path.name == "1"
-    assert (path / "article.txt").read_text(encoding="utf-8") == "article text"
-    assert (path / "good.json").is_file()
-    assert not (path / "bad.json").exists()
+    assert not (tmp_path / "runs" / "1").exists()
 
 
 def test_run_dir_numbering_via_run_agents(tmp_path, monkeypatch):

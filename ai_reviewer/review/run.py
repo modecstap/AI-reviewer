@@ -1,4 +1,3 @@
-import logging
 from pathlib import Path
 
 from cursor_sdk import ModelParameterValue, ModelSelection
@@ -16,7 +15,6 @@ MODEL = ModelSelection(
     params=(ModelParameterValue(id="fast", value="false"),),
 )
 PROPERTIES_DIR = Path("properties")
-logger = logging.getLogger(__name__)
 
 
 class ReviewRun:
@@ -42,7 +40,7 @@ class ReviewRun:
         :raises PropertyCatalogError: when the property catalog or its
             translation cannot be read
         :raises PoolStartError: when the agents cannot start
-        :raises PropertyDocsError: when every property's docs cannot be read
+        :raises PropertyDocsError: when a property's docs cannot be read
         :raises MissingApiKeyError: when ``CURSOR_API_KEY`` is not set
         :raises ReportError: when the report cannot be built, written or
             printed
@@ -76,7 +74,7 @@ class ReviewRun:
         :param text: marked-up article text
         :param output_dir: dir of numbered run dirs
 
-        :raises PropertyDocsError: when every property's docs cannot be read
+        :raises PropertyDocsError: when a property's docs cannot be read
         :raises MissingApiKeyError: when ``CURSOR_API_KEY`` is not set
         :raises PoolStartError: when no agents can run
 
@@ -84,11 +82,13 @@ class ReviewRun:
         """
         self._agent_factory.check()
         run_dir = self._run_dirs.create(output_dir, text)
-        prompts, first_docs_error = self._collect_prompts(catalog, run_dir)
+        try:
+            prompts = self._collect_prompts(catalog, run_dir)
+        except PropertyDocsError:
+            run_dir.remove()
+            raise
         if not prompts:
             run_dir.remove()
-            if first_docs_error is not None:
-                raise first_docs_error
             raise NoAgentsError("no agents registered")
         launched, statuses = self._execute_agents(prompts, run_dir)
         run_dir.accept_agent_outputs(launched, statuses)
@@ -98,27 +98,23 @@ class ReviewRun:
         self,
         catalog: PropertyCatalog,
         run_dir: RunDir,
-    ) -> tuple[dict[AgentDefinitionID, str], PropertyDocsError | None]:
+    ) -> dict[AgentDefinitionID, str]:
         """
-        Build review prompts for every catalog property that has readable docs.
+        Build review prompts for every catalog property.
 
         :param catalog: property catalog
         :param run_dir: new run dir
 
-        :return: prompts by property id and the first docs error, if any
+        :raises PropertyDocsError: when a property's docs cannot be read
+
+        :return: prompts by property id
         """
         prompts: dict[AgentDefinitionID, str] = {}
-        first_docs_error: PropertyDocsError | None = None
         for definition in catalog.agents():
-            try:
-                prompts[definition.id] = self._prompt_builder.build(
-                    definition, run_dir
-                )
-            except PropertyDocsError as error:
-                logger.warning("agent %s failed: %s", definition.id, error)
-                if first_docs_error is None:
-                    first_docs_error = error
-        return prompts, first_docs_error
+            prompts[definition.id] = self._prompt_builder.build(
+                definition, run_dir
+            )
+        return prompts
 
     def _execute_agents(
         self,
