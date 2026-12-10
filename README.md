@@ -96,7 +96,7 @@ The PDF has these pages:
 
 1. Title page: VSRT, AI-Reviewer and the creation date.
 2. Statistics page: the total number of claims and a table of claims per property and violation type, with a legend of type names.
-3. One or more pages per chapter: paragraph text on the left with claim quotes highlighted, and its claims on the right.
+3. One or more pages per chapter: each paragraph starts on a new page (the first stays under the chapter heading); paragraph text is full width above two columns of claims filled left to right; claim quotes in the source text are highlighted.
 
 The full spec of all run dir files is in [.agents/docs/purpose.md](.agents/docs/purpose.md) (in Russian).
 

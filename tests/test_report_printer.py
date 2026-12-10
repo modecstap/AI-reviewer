@@ -18,7 +18,7 @@ from ai_reviewer.report import (
 )
 from ai_reviewer.report.printer import ENGLISH_LABELS, RUSSIAN_LABELS, ReportPrinter
 from ai_reviewer.report.printer.claim_pages import ClaimPagesRenderer
-from ai_reviewer.report.printer.pdf import ParagraphPageBreaks, PdfRenderer
+from ai_reviewer.report.printer.pdf import PdfRenderer
 from ai_reviewer.report.printer.printer import STYLESHEET
 from ai_reviewer.report.printer.statistics import StatisticsPageRenderer
 from ai_reviewer.report.printer.title_page import TitlePageRenderer
@@ -74,14 +74,31 @@ def copy_fixture_run_dir(tmp_path):
     return run_dir
 
 
+def laid_out_pages(html, css=None):
+    css = printer.css() if css is None else css
+    return PdfRenderer(STYLESHEET).document(html, css).pages
+
+
 def laid_out_text(html, css):
-    pages = PdfRenderer(STYLESHEET).document(html, css).pages
     return "".join(
         box.text
-        for page in pages
+        for page in laid_out_pages(html, css)
         for box in page._page_box.descendants()
         if hasattr(box, "text")
     )
+
+
+def page_texts(page):
+    return [
+        box.text
+        for box in page._page_box.descendants()
+        if getattr(box, "text", None)
+    ]
+
+
+def anchor_pages(pages, name):
+    found = [i for i, page in enumerate(pages) if name in page.anchors]
+    return found[0], found[-1]
 
 
 def sample_report(tmp_path):
@@ -319,11 +336,14 @@ def test_claim_pages_styles():
     text = re.search(r"\.paragraph-text \.text \{([^}]+)\}", css).group(1)
     claims = re.search(r"\.claims \{([^}]+)\}", css).group(1)
     claim = re.search(r"\.ai-reviewer-report \.claim \{([^}]+)\}", css).group(1)
+    sibling = re.search(r"\.paragraph \+ \.paragraph \{([^}]+)\}", css).group(1)
 
     assert "--size-body: 10pt;" in root
     assert "11.5pt" not in css and "6.5pt" not in css and "color: black" not in css
     assert "text-align: justify;" in text
-    assert "columns: 2;" in claims
+    assert "columns: 2;" in claims and "column-fill: auto;" in claims
+    assert "break-before: page;" in sibling
+    assert "break-inside" not in claim
     assert "display: table" not in css
     assert "border-top" not in claim
     assert len(css.splitlines()) < 267
@@ -374,47 +394,109 @@ def make_chapter(name, sizes):
     ) for n, (lines, claims) in enumerate(sizes, start=1)])
 
 
-def test_claims_layout_two_columns():
-    claims = {
-        AgentDefinitionID("caution"): [claim(problem=f"COL{i}") for i in range(6)]
-    }
+def _column_xs(claims, prefix):
     html = (
         '<div class="ai-reviewer-report">'
         + render_paragraph("source text", claims)
         + "</div>"
     )
-    markers = {f"COL{i}" for i in range(6)}
-    xs = [
-        box.position_x
-        for page in PdfRenderer(STYLESHEET).document(html, printer.css()).pages
+    page = laid_out_pages(html)[0]
+    return [
+        (box.position_x, box.text)
         for box in page._page_box.descendants()
-        if getattr(box, "text", None) in markers
+        if getattr(box, "text", None) and prefix in box.text
     ]
-    mid = sorted(xs)[len(xs) // 2]
 
-    assert len(xs) == 6
-    assert sum(x < mid for x in xs) >= 2
-    assert sum(x >= mid for x in xs) >= 2
+
+def test_claims_layout_two_columns():
+    overflow = _column_xs(
+        {AgentDefinitionID("caution"): [
+            claim(problem=f"COL{i} " + "word " * 80) for i in range(8)
+        ]},
+        "COL",
+    )
+    left, right = min(x for x, _ in overflow), max(x for x, _ in overflow)
+    assert right - left > 100
+
+    short = _column_xs(
+        {AgentDefinitionID("caution"): [claim(problem=f"COL{i}") for i in range(2)]},
+        "COL",
+    )
+    assert short and max(x for x, _ in short) - min(x for x, _ in short) < 1
+    assert abs(short[0][0] - left) < 1
+
+    split = _column_xs(
+        {AgentDefinitionID("caution"): [
+            claim(problem="START " + "word " * 400 + " ENDMARK")
+        ]},
+        "word",
+    )
+    start_x = next(x for x, text in split if text.startswith("START"))
+    end_x = next(x for x, text in split if "ENDMARK" in text)
+    assert abs(start_x - left) < 1 and abs(end_x - right) < 1
 
 
 def test_paragraph_page_breaks():
-    chapters = [make_chapter("A", [(10, 1), (20, 1), (30, 1), (3, 15), (80, 1)]), make_chapter("B", [(80, 1)])]
-    html = '<div class="ai-reviewer-report">' + ClaimPagesRenderer().render(chapters, RU) + "</div>"
-    anchors = {}
-    for index, page in enumerate(PdfRenderer(STYLESHEET).document(html, printer.css()).pages):
-        for name, box in page.anchors.items():
-            anchors.setdefault(name, (index, box[1]))
+    thin = ReportChapter(ChapterName("Thin"), [ReportParagraph(
+        ParagraphID(1),
+        "\n".join(f"thin {i}" for i in range(36)),
+        {AgentDefinitionID("caution"): [
+            claim(problem="STRIP " + "word " * 400 + " TAIL")
+        ]},
+    )])
+    chapters = [
+        make_chapter("A", [(10, 1), (3, 2), (80, 1), (3, 15)]),
+        make_chapter("B", [(5, 1)]),
+        thin,
+    ]
+    html = (
+        '<div class="ai-reviewer-report">'
+        + ClaimPagesRenderer().render(chapters, RU)
+        + "</div>"
+    )
+    pages = laid_out_pages(html)
 
-    def start(chapter, position):
-        return anchors[ParagraphPageBreaks.block_id(chapter, position)]
+    def block(chapter, position):
+        return f"paragraph-{chapter}-{position}"
 
-    def end_page(chapter, position):
-        return anchors[ParagraphPageBreaks.text_end_id(chapter, position)][0]
+    def heading_y(page, name):
+        for box in page._page_box.descendants():
+            tag = getattr(box, "element_tag", None)
+            if tag == "h2" and getattr(box, "text", None) == name:
+                return box.position_y
 
-    assert start(1, 3)[0] == end_page(1, 2) + 1 == end_page(1, 3)
-    assert end_page(1, 4) == start(1, 4)[0]
-    assert start(1, 4)[1] > start(1, 5)[1] and end_page(1, 5) > start(1, 5)[0]
-    assert start(2, 1)[1] > start(1, 5)[1] and end_page(2, 1) > start(2, 1)[0]
+    first, last = {}, {}
+    for chapter, position in ((1, 1), (1, 2), (1, 3), (1, 4), (2, 1), (3, 1)):
+        name = block(chapter, position)
+        first[name], last[name] = anchor_pages(pages, name)
+
+    p11, p12, p13, p14 = (block(1, n) for n in range(1, 5))
+    p21 = block(2, 1)
+    assert heading_y(pages[first[p11]], "A") < pages[first[p11]].anchors[p11][1]
+    assert heading_y(pages[first[p21]], "B") < pages[first[p21]].anchors[p21][1]
+    assert first[p12] > last[p11] and first[p13] > last[p12]
+    assert first[p14] > last[p13] and first[p21] > last[p14]
+
+    start, end = first[p13], anchor_pages(pages, p13 + "-text-end")[0]
+    assert end > start
+    for index in range(start, end):
+        assert not any("problem 3." in text for text in page_texts(pages[index]))
+    assert any("problem 3." in text for text in page_texts(pages[end]))
+
+    after = last[p14]
+    texts = page_texts(pages[after])
+    assert after > anchor_pages(pages, p14 + "-text-end")[0]
+    assert f"{RU.paragraph} 4" not in texts
+    assert "line 4.1" not in texts and "line 4.2" not in texts
+
+    strip, strip_end = block(3, 1), block(3, 1) + "-text-end"
+    end_page = pages[anchor_pages(pages, strip_end)[0]]
+    assert any("STRIP" in text for text in page_texts(end_page))
+    assert last[strip] > anchor_pages(pages, strip_end)[0]
+    later = page_texts(pages[last[strip]])
+    assert any("TAIL" in text for text in later)
+    assert not any(text.startswith("thin ") for text in later)
+    assert f"{RU.paragraph} 1" not in later
 
 
 class _PrinterStub:

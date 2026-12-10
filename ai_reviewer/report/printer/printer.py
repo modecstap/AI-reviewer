@@ -75,8 +75,7 @@ class ReportPrinter:
 
     def pdf(self, html: str, css: str) -> bytes:
         """
-        Render the PDF from the given HTML and CSS plus computed paragraph
-        page breaks.
+        Render the PDF from the given HTML and CSS.
 
         :param html: HTML fragment from ``html``
         :param css: stylesheet from ``css``

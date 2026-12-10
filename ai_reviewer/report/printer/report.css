@@ -201,12 +201,18 @@
   width: 100%;
 }
 
+.ai-reviewer-report .paragraph + .paragraph {
+  break-before: page;
+}
+
 .ai-reviewer-report .paragraph-text {
   margin-bottom: .5cm;
 }
 
 .ai-reviewer-report .claims {
   column-gap: var(--gap-columns);
+  /* Default balance equalizes heights; auto fills left first. */
+  column-fill: auto;
   columns: 2;
 }
 
@@ -223,7 +229,6 @@
 }
 
 .ai-reviewer-report .claim {
-  break-inside: avoid;
   margin-bottom: .5cm;
 }
 

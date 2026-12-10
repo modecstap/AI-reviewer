@@ -5,7 +5,6 @@ from ai_reviewer.properties import AgentDefinitionID
 
 from .. import ReportChapter, ReportParagraph
 from .labels import ReportLabels
-from .pdf import ParagraphPageBreaks
 
 
 class ClaimPagesRenderer:
@@ -42,8 +41,8 @@ class ClaimPagesRenderer:
         paragraphs = "".join(
             self._paragraph(
                 paragraph,
-                ParagraphPageBreaks.block_id(position, index),
-                ParagraphPageBreaks.text_end_id(position, index),
+                f"paragraph-{position}-{index}",
+                f"paragraph-{position}-{index}-text-end",
                 labels,
             )
             for index, paragraph in enumerate(chapter.paragraphs, start=1)
