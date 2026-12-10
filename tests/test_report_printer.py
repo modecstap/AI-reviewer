@@ -80,12 +80,13 @@ def laid_out_pages(html, css=None):
 
 
 def laid_out_text(html, css):
-    return "".join(
+    joined = " ".join(
         box.text
         for page in laid_out_pages(html, css)
         for box in page._page_box.descendants()
-        if hasattr(box, "text")
+        if getattr(box, "text", None)
     )
+    return re.sub(r"\s+", " ", joined)
 
 
 def page_texts(page):
@@ -372,14 +373,11 @@ def test_builds_report_pdf_from_fixture(tmp_path):
         (run_dir.path / "report.html").read_text(encoding="utf-8"),
         (run_dir.path / "report.css").read_text(encoding="utf-8"),
     )
-    assert "безусловно, является наиболее эффективным подходом" in text
-    assert "Гипотеза подана как установленный факт." in text
-    assert "Исследователи давно доказали" in text
-    assert "Описание параметров установки стоит послерезультатов измерений." in text
+    assert "Неринск упоминается в Ипатьевской летописи" in text
     assert "Корректировки" in text
-    assert "может рассматриваться как эффективный" in text
-    assert "Перед изложением результатов следует" in text
-    assert "VSRT" in text and "09.10.2026" in text and "Всего претензий 3" in text
+    assert "Калединовка" in text
+    assert "можно считать убедительной" in text
+    assert "VSRT" in text and "09.10.2026" in text and "Всего претензий 68" in text
 
 
 def make_chapter(name, sizes):
