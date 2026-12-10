@@ -43,6 +43,7 @@
   @top-left {
     background: #fbc847;
     content: counter(page);
+    font-size: 8pt;
     height: 1cm;
     text-align: center;
     width: 1cm;
@@ -64,13 +65,7 @@
   }
 }
 
-@page :first {
-  @top-left { background: none; content: none }
-  @top-center { content: none }
-  @top-right { content: none }
-}
-
-@page :blank {
+@page :first, @page :blank {
   @top-left { background: none; content: none }
   @top-center { content: none }
   @top-right { content: none }
@@ -82,43 +77,48 @@
 .ai-reviewer-report {
   --black: #393939;
   --orange: #fbc847;
+  --gray-border: #c1c1c1;
+  --gray-fill: #eeeeee;
+  --gap-columns: .6cm;
+  --size-body: 10pt;
+  --size-compact: 8pt;
+  --size-h1: 34.5pt;
+  --size-h2: 25.5pt;
+  --size-prominent: 13.5pt;
+  --weight-body: 300;
+  --weight-heading: 400;
+  --weight-brand: 700;
   color: var(--black);
   font-family: "Fira Sans", sans-serif;
-  font-size: 10pt;
-  font-weight: 300;
+  font-size: var(--size-body);
+  font-weight: var(--weight-body);
   line-height: 1.5;
 }
 
+.ai-reviewer-report h1,
 .ai-reviewer-report h2,
-.ai-reviewer-report h4 {
-  color: black;
-  font-weight: 400;
-}
-.ai-reviewer-report h4 {
-  font-size: 11.5pt;
+.ai-reviewer-report h3 {
+  color: var(--black);
+  font-weight: var(--weight-heading);
 }
 
 
 /* Title page */
 
 .ai-reviewer-report .title .company {
-  font-size: 13.5pt;
-  font-weight: 700;
+  font-size: var(--size-prominent);
+  font-weight: var(--weight-brand);
   margin: 0;
 }
 
 .ai-reviewer-report .title h1 {
   color: var(--orange);
-  font-size: 34.5pt;
+  font-size: var(--size-h1);
   margin: 5cm 0 0;
 }
 
 .ai-reviewer-report .title .created {
   margin: 0 0 3cm;
-}
-
-.ai-reviewer-report .title .label {
-  font-weight: 400;
 }
 
 
@@ -128,49 +128,40 @@
   break-before: page;
 }
 
-.ai-reviewer-report .statistics .label {
-  font-weight: 400;
-}
-
 .ai-reviewer-report .types-table {
   border-collapse: collapse;
-  font-size: 8pt;
+  font-size: var(--size-compact);
+  font-weight: var(--weight-body);
   margin: .3cm 0;
   width: 100%;
 }
 .ai-reviewer-report .types-table th,
 .ai-reviewer-report .types-table td {
-  border: .25pt solid #c1c1c1;
+  border: .25pt solid var(--gray-border);
   padding: .05cm .1cm;
   text-align: center;
-}
-.ai-reviewer-report .types-table th {
-  font-weight: 400;
 }
 .ai-reviewer-report .types-table tbody th {
   text-align: left;
 }
-.ai-reviewer-report .types-table .total {
-  font-weight: 400;
-}
 .ai-reviewer-report .types-table .zero {
-  color: #c1c1c1;
+  color: var(--gray-border);
 }
 .ai-reviewer-report .types-table .absent {
-  background: #eeeeee;
+  background: var(--gray-fill);
 }
 
 .ai-reviewer-report .legend {
-  column-gap: .6cm;
+  column-gap: var(--gap-columns);
   columns: 2;
-  font-size: 6.5pt;
+  font-size: var(--size-compact);
+  font-weight: var(--weight-body);
   line-height: 1.25;
 }
 .ai-reviewer-report .legend-property {
   break-inside: avoid;
 }
 .ai-reviewer-report .legend .property {
-  font-weight: 400;
   margin: 0;
 }
 .ai-reviewer-report .legend ul {
@@ -180,7 +171,7 @@
 }
 
 
-/* Claim pages */
+/* Chapters and claims */
 
 .ai-reviewer-report .chapter {
   break-before: page;
@@ -188,9 +179,7 @@
 
 .ai-reviewer-report .chapter h2,
 .ai-reviewer-report .statistics h2 {
-  color: black;
-  font-size: 25.5pt;
-  font-weight: 400;
+  font-size: var(--size-h2);
   margin-top: 0;
   string-set: heading content();
 }
@@ -199,8 +188,8 @@
 .ai-reviewer-report .paragraph-caption,
 .ai-reviewer-report .claim .label {
   border-left: .1cm solid var(--orange);
-  font-size: 8pt;
-  font-weight: 400;
+  font-size: var(--size-compact);
+  font-weight: var(--weight-body);
   margin: 0 0 .1cm;
   padding-left: .2cm;
 }
@@ -217,7 +206,7 @@
 }
 
 .ai-reviewer-report .claims {
-  column-gap: .6cm;
+  column-gap: var(--gap-columns);
   columns: 2;
 }
 
@@ -238,17 +227,9 @@
   margin-bottom: .5cm;
 }
 
-.ai-reviewer-report .claim h4 {
+.ai-reviewer-report .claim h3 {
+  font-size: var(--size-prominent);
   margin: 0 0 .25cm;
-}
-
-.ai-reviewer-report .claim .ordinal {
-  background: var(--orange);
-  display: inline-block;
-  font-size: 8pt;
-  margin-left: .2cm;
-  min-width: .6cm;
-  text-align: center;
 }
 
 .ai-reviewer-report .claim .problem {

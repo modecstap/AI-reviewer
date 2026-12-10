@@ -71,9 +71,9 @@ class ClaimPagesRenderer:
         :return: the paragraph block HTML
         """
         claims = "".join(
-            self._claim(name, ordinal, claim, labels)
+            self._claim(name, claim, labels)
             for name, items in paragraph.claims.items()
-            for ordinal, claim in enumerate(items, start=1)
+            for claim in items
         )
         return (
             f'<div class="paragraph" id="{block_id}">\n'
@@ -129,24 +129,20 @@ class ClaimPagesRenderer:
         return ranges
 
     def _claim(
-        self, property_id: AgentDefinitionID, ordinal: int, claim: Claim,
+        self, property_id: AgentDefinitionID, claim: Claim,
         labels: ReportLabels,
     ) -> str:
         """
         Render one claim: heading, problem, quote, corrections. Types omitted.
 
         :param property_id: property id as in ``report.json``
-        :param ordinal: number of the claim within its property, from 1
         :param claim: claim to render
         :param labels: fixed labels in the report language
 
         :return: the claim article HTML
         """
         heading = escape(labels.property_name(property_id))
-        blocks = [
-            f'<h4><span class="property">{heading}</span> '
-            f'<span class="ordinal">{ordinal}</span></h4>\n'
-        ]
+        blocks = [f"<h3>{heading}</h3>\n"]
         if claim.problem is not None:
             problem = escape(claim.problem)
             blocks.append(self._labelled(

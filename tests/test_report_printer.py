@@ -99,10 +99,12 @@ def test_content_order_and_escaping(tmp_path):
     assert "s1 &lt;i&gt;" in html and "s1 &amp; problem" in html
     assert all(absent not in chapters for absent in ["p2", "Пусто", NO_HEADING])
     assert html.index("c1 quote") < html.index("c2 quote") < html.index("s1 &lt;i&gt;")
-    assert re.findall(r'class="ordinal">(\d+)<', html) == ["1", "2", "1"]
+    assert 'class="ordinal"' not in html
+    assert html.count("<h3>") == 3
     assert all(part in title for part in ["VSRT", "AI-Reviewer", "09.10.2026"])
     assert "<strong>" not in title and "Всего претензий" not in title
-    assert "Всего претензий" in statistics and "<strong>3</strong>" in statistics
+    assert '<p class="total-claims"><span class="label">Всего претензий</span> 3</p>' in statistics
+    assert "<strong>" not in statistics
     assert "caution" not in html and "structure" not in html and "Претензии по свойствам" not in html
     assert "Проблема" in html
     assert "Типы" not in chapters
@@ -115,7 +117,7 @@ def test_english_labels_keep_data(tmp_path):
     assert 'lang="en"' in html and "October 9, 2026" in html and "Problem" in html
     assert "Проблема" not in html and "Claims by property" not in html
     assert "Введение" in html and "&lt;b&gt;" in html and "c1 problem" in html
-    assert '<span class="property">caution</span>' in html
+    assert "<h3>caution</h3>" in html
     assert "<li>1. Hedging</li>" not in html[html.index('class="chapter"'):]
     assert "Statistics" in html and ">Total<" in html
 
@@ -128,8 +130,8 @@ def render_paragraph(text, claims, labels=RU):
 
 
 @pytest.mark.parametrize("labels, expected", [
-    (RU, ['class="property">Грамотность<', 'class="property">unknown<']),
-    (EN, ['class="property">literacy<']),
+    (RU, ["<h3>Грамотность</h3>", "<h3>unknown</h3>"]),
+    (EN, ["<h3>literacy</h3>"]),
 ])
 def test_names_fallback(labels, expected):
     types = [{"number": 2, "name": "Incorrect government"}, {"number": "99", "name": "Odd"}, {"name": "Bare"}]
@@ -161,7 +163,7 @@ def test_claim_pages_omit_types():
     assert all(absent not in html for absent in [
         "Incorrect government", "Нарушение управления", "Odd", "Bare",
     ])
-    assert 'class="property">Грамотность<' in html
+    assert "<h3>Грамотность</h3>" in html
 
 
 def test_quote_highlights():
@@ -214,7 +216,8 @@ def test_corrections_printing():
 def test_empty_report(tmp_path):
     html = printer.html(load_report(make_run_dir(tmp_path, [("A", ["a"])], [])), RU)
 
-    assert "<strong>0</strong>" in html
+    assert '<p class="total-claims"><span class="label">Всего претензий</span> 0</p>' in html
+    assert "<strong>" not in html
     assert 'class="chapter"' not in html and "Претензии по свойствам" not in html
     assert html.count('class="zero"') == 67 and html.count('class="total zero"') == 7
     assert html.count('class="absent"') == 38
@@ -252,7 +255,8 @@ def test_statistics_grid():
     caution_cells, odd_cells = cells("Осторожность выводов"), cells("Odd&lt;x&gt;")
     header = re.search(r"<thead>(.*?)</thead>", html).group(1)
     assert re.findall(r"<th>(\w*)</th>", header) == ["", *map(str, range(1, 16)), "x", "Всего"]
-    assert "<strong>4</strong>" in html and "Bare" not in html
+    assert '<p class="total-claims"><span class="label">Всего претензий</span> 4</p>' in html
+    assert "<strong>" not in html and "Bare" not in html
     assert caution_cells[:3] == ["<td>2</td>", "<td>1</td>", '<td class="zero">0</td>']
     assert caution_cells[14:] == ['<td class="absent"></td>'] * 2 + ['<td class="total">3</td>']
     assert odd_cells[0] == '<td class="absent"></td>'
@@ -311,17 +315,19 @@ def test_css():
 
 def test_claim_pages_styles():
     css = printer.css()
-    claim_pages = css.split("/* Claim pages */", 1)[1]
     root = re.search(r"\.ai-reviewer-report \{([^}]+)\}", css).group(1)
-    text = re.search(r"\.paragraph-text \.text \{([^}]+)\}", claim_pages).group(1)
-    claims = re.search(r"\.claims \{([^}]+)\}", claim_pages).group(1)
-    claim = re.search(r"\n\.ai-reviewer-report \.claim \{([^}]+)\}", claim_pages).group(1)
+    text = re.search(r"\.paragraph-text \.text \{([^}]+)\}", css).group(1)
+    claims = re.search(r"\.claims \{([^}]+)\}", css).group(1)
+    claim = re.search(r"\.ai-reviewer-report \.claim \{([^}]+)\}", css).group(1)
 
-    assert "font-size: 10pt;" in root and "font-size: 11pt;" not in root
+    assert "--size-body: 10pt;" in root
+    assert "11.5pt" not in css and "6.5pt" not in css and "color: black" not in css
     assert "text-align: justify;" in text
     assert "columns: 2;" in claims
-    assert "display: table" not in claim_pages
+    assert "display: table" not in css
     assert "border-top" not in claim
+    assert len(css.splitlines()) < 267
+    assert css.count("@top-left { background: none; content: none }") == 1
 
 
 def test_pdf(tmp_path):

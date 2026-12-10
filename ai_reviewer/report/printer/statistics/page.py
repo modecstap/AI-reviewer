@@ -28,7 +28,7 @@ class StatisticsPageRenderer:
             f"<h2>{escape(labels.statistics)}</h2>\n"
             f'<p class="total-claims"><span class="label">'
             f"{escape(labels.total_claims)}</span> "
-            f"<strong>{grid.claim_total()}</strong></p>\n"
+            f"{grid.claim_total()}</p>\n"
             f"{self._table(grid, labels)}"
             f"{self._legend(grid, labels)}"
             "</section>\n"

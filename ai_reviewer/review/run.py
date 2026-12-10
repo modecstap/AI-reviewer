@@ -12,7 +12,7 @@ from ai_reviewer.report.printer import RUSSIAN_LABELS, ReportLabels, ReportPrint
 from ai_reviewer.run_dir import RunDir, RunDirs
 
 MODEL = ModelSelection(
-    id="composer-2.5",
+    id="grok-4.6",
     params=(ModelParameterValue(id="fast", value="false"),),
 )
 PROPERTIES_DIR = Path("properties")
