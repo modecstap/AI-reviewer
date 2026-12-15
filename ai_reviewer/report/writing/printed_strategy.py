@@ -1,12 +1,9 @@
-import logging
 from pathlib import Path
 
 from ai_reviewer.report.entities import ReportChapter
 from ai_reviewer.report.printer import ReportLabels, ReportPrinter
 
 from .output_file import OutputFile
-
-logger = logging.getLogger(__name__)
 
 HTML_FILE = "report.html"
 CSS_FILE = "report.css"
@@ -45,9 +42,7 @@ class PrintedStrategy:
         """
         html = self._printer.html(chapters, self._labels)
         css = self._printer.css()
-        logger.info("report.pdf starting, run_dir=%s", self._run_dir)
         pdf = self._printer.pdf(html, css)
-        logger.info("report.pdf done, run_dir=%s", self._run_dir)
         self._output_file.write(self._run_dir / HTML_FILE, html)
         self._output_file.write(self._run_dir / CSS_FILE, css)
         self._output_file.write(self._run_dir / PDF_FILE, pdf)

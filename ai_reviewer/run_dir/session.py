@@ -1,4 +1,3 @@
-import logging
 from pathlib import Path
 
 from ai_reviewer.ai_pool import AgentStatus
@@ -9,9 +8,6 @@ from .layout import RunDirs
 from .property_file import PropertyFile
 from .reader import RunDirReader
 from .writer import RunDirWriter
-
-logger = logging.getLogger(__name__)
-
 
 class RunDir:
     """Handle of one review run ``<output_dir>/<N>/``."""
@@ -60,13 +56,16 @@ class RunDir:
         self,
         launched: list[AgentDefinitionID],
         statuses: dict[AgentDefinitionID, AgentStatus],
-    ) -> None:
+    ) -> tuple[tuple[AgentDefinitionID, str], ...]:
         """
         Keep property files only for agents that succeeded and passed checks.
 
         :param launched: property ids that were started
         :param statuses: per-agent run statuses from the pool
+
+        :return: rejected property id and reason for failed file checks
         """
+        rejected: list[tuple[AgentDefinitionID, str]] = []
         for agent_id in launched:
             path = self.property_file(agent_id)
             status = statuses[agent_id]
@@ -75,8 +74,9 @@ class RunDir:
                 continue
             reason = self._property_file.check(path)
             if reason is not None:
-                logger.warning("agent %s failed: %s", agent_id, reason)
+                rejected.append((agent_id, reason))
                 self._property_file.remove(path)
+        return tuple(rejected)
 
     def read_article(self) -> MarkedArticle:
         """
