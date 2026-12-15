@@ -1,5 +1,4 @@
 import dataclasses
-import logging
 import uuid
 from pathlib import Path
 
@@ -13,8 +12,6 @@ from cursor_sdk import (
 from ai_reviewer.properties import AgentDefinitionID
 
 from ..agent import AgentPrepareError, AgentRunError
-
-logger = logging.getLogger(__name__)
 
 
 class CursorAgent:
@@ -37,6 +34,10 @@ class CursorAgent:
         self.context = context
         self.working_dir = Path(options.local.cwd)
         self._options = options
+        self.cursor_agent_id: str | None = None
+        self.request_id: str | None = None
+        self.run_id: str | None = None
+        self.status: str | None = None
 
     def run(self) -> None:
         """
@@ -52,29 +53,18 @@ class CursorAgent:
                 f"cannot launch Cursor bridge: {error}"
             ) from error
         with bridge as client:
-            cursor_agent_id = f"agent-{uuid.uuid4()}"
+            self.cursor_agent_id = f"agent-{uuid.uuid4()}"
             options = dataclasses.replace(
-                self._options, agent_id=cursor_agent_id
+                self._options, agent_id=self.cursor_agent_id
             )
             try:
                 result = Agent.prompt(self.context, options, client=client)
             except CursorAgentError as error:
-                logger.warning(
-                    "agent %s (agent_id=%s) raised %s, request_id=%s",
-                    self.id,
-                    cursor_agent_id,
-                    error,
-                    error.request_id,
-                )
+                self.request_id = error.request_id
                 raise AgentRunError(
                     f"prompt failed: {type(error).__name__}: {error}"
                 ) from error
-            logger.info(
-                "agent %s done, agent_id=%s, run_id=%s, status=%s",
-                self.id,
-                cursor_agent_id,
-                result.id,
-                result.status,
-            )
+            self.run_id = result.id
+            self.status = result.status
             if result.status != "finished":
                 raise AgentRunError(f"run status: {result.status}")

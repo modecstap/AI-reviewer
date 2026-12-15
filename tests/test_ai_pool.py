@@ -130,13 +130,25 @@ def test_cursor_agent_run_outcomes(tmp_path, monkeypatch):
     )
     monkeypatch.setenv("CURSOR_API_KEY", "key")
     factory = CursorAgentFactory("model")
-    agent = factory.create(AgentDefinitionID("alpha"), "p", tmp_path)
+    success = factory.create(AgentDefinitionID("alpha"), "p", tmp_path)
+    bad_status = factory.create(AgentDefinitionID("alpha"), "p", tmp_path)
+    prompt_error = factory.create(AgentDefinitionID("alpha"), "p", tmp_path)
 
-    agent.run()
+    success.run()
     with pytest.raises(AgentRunError, match="^run status: error$"):
-        factory.create(AgentDefinitionID("alpha"), "p", tmp_path).run()
+        bad_status.run()
     with pytest.raises(AgentRunError, match="^prompt failed: CursorAgentError"):
-        factory.create(AgentDefinitionID("alpha"), "p", tmp_path).run()
+        prompt_error.run()
+
+    assert success.cursor_agent_id.startswith("agent-")
+    assert success.request_id is None
+    assert success.run_id == "r"
+    assert success.status == "finished"
+    assert bad_status.cursor_agent_id.startswith("agent-")
+    assert bad_status.run_id == "r"
+    assert bad_status.status == "error"
+    assert prompt_error.cursor_agent_id.startswith("agent-")
+    assert prompt_error.request_id == "r1"
 
     options = calls[0]
     assert (options.model, options.api_key, options.local.cwd) == (

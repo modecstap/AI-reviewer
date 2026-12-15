@@ -1,4 +1,3 @@
-import logging
 from concurrent.futures import ThreadPoolExecutor
 
 from .agent import Agent, AgentPrepareError, AgentRunError
@@ -6,8 +5,6 @@ from .errors import NoAgentsError
 from .registry import AgentRegistry
 from .result import PoolResult
 from .status import AgentStatus
-
-logger = logging.getLogger(__name__)
 
 
 class AIPool:
@@ -57,10 +54,8 @@ class AIPool:
 
         :return: ok status, or failed status with the reason
         """
-        logger.info("agent %s starting", agent.id)
         try:
             agent.run()
         except (AgentPrepareError, AgentRunError) as error:
-            logger.warning("agent %s failed: %s", agent.id, error)
             return AgentStatus(ok=False, reason=str(error))
         return AgentStatus(ok=True)
