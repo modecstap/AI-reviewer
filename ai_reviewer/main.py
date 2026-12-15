@@ -3,10 +3,9 @@ import logging
 import sys
 from pathlib import Path
 
-from ai_reviewer.article import ArticleText
 from ai_reviewer.errors import ReviewError
 from ai_reviewer.review import ReviewRun
-from ai_reviewer.splitter import ArticleParser
+from ai_reviewer.review.requirements import ReviewArticle
 
 
 class ReviewCommandLine:
@@ -24,13 +23,13 @@ class ReviewCommandLine:
         logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
         article = Path(options.article)
         output_dir = Path(options.output_dir)
+        review = ReviewRun()
         try:
-            text = ArticleText().write(ArticleParser().parse(article))
-            run_dir = ReviewRun().run(text, output_dir)
+            review.broker.publish(ReviewArticle(article, output_dir))
         except ReviewError as error:
             print(f"error: {error}", file=sys.stderr)
             return 1
-        print(run_dir.path)
+        print(review.outcome.path)
         return 0
 
     @staticmethod

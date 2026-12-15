@@ -2,13 +2,36 @@ from pathlib import Path
 
 from cursor_sdk import ModelParameterValue, ModelSelection
 
-from ai_reviewer.ai_pool import AIPool, AgentStatus, NoAgentsError
 from ai_reviewer.ai_pool.cursor import CursorAgentFactory
-from ai_reviewer.brief import PromptBuilder, PropertyDocsError
-from ai_reviewer.properties import AgentDefinitionID, PropertyCatalog
-from ai_reviewer.report import ReportFactory, WriteStrategyFactory
-from ai_reviewer.report.printer import RUSSIAN_LABELS, ReportLabels, ReportPrinter
-from ai_reviewer.run_dir import RunDir, RunDirs
+from ai_reviewer.messages import InMemoryBroker
+from ai_reviewer.properties import PropertyCatalog
+
+from .coordinator import Coordinator
+from .facts import (
+    AgentFailed,
+    AgentOutputsAccepted,
+    AgentStarted,
+    AgentSucceeded,
+    ArticlePrepared,
+    ReportJsonWritten,
+    ReportPrintFinished,
+    ReportPrintStarted,
+    ReviewCompleted,
+    ReviewFailed,
+)
+from .handlers import (
+    AssembleAndWriteReportHandler,
+    LaunchAgentsHandler,
+    PrepareArticleHandler,
+)
+from .outcome import ReviewOutcome
+from .requirements import (
+    AssembleAndWriteReport,
+    LaunchAgents,
+    PrepareArticle,
+    ReviewArticle,
+)
+from .run_log import RunLog
 
 MODEL = ModelSelection(
     id="grok-4.6",
@@ -18,124 +41,66 @@ PROPERTIES_DIR = Path("properties")
 
 
 class ReviewRun:
-    """One full article review: catalog, agents, report, and printed files."""
+    """Wires the in-process review message graph for one CLI session."""
 
     def __init__(self) -> None:
-        """Set up collaborators used across review steps."""
-        self._catalog = PropertyCatalog(PROPERTIES_DIR)
-        self._agent_factory = CursorAgentFactory(MODEL)
-        self._run_dirs = RunDirs()
-        self._prompt_builder = PromptBuilder()
-        self._report_factory = ReportFactory()
-        self._write_strategy_factory = WriteStrategyFactory()
-        self._report_printer = ReportPrinter()
+        """Build catalog, broker, coordinator, handlers, and subscribers."""
+        catalog = PropertyCatalog(PROPERTIES_DIR)
+        factory = CursorAgentFactory(MODEL)
+        broker = InMemoryBroker()
+        coordinator = Coordinator(broker, catalog, factory)
+        prepare = PrepareArticleHandler(broker)
+        launch = LaunchAgentsHandler(broker, factory, catalog)
+        assemble = AssembleAndWriteReportHandler(broker, catalog)
+        run_log = RunLog()
+        outcome = ReviewOutcome()
 
-    def run(self, text: str, output_dir: Path) -> RunDir:
+        broker.register(ReviewArticle, coordinator)
+        broker.register(PrepareArticle, prepare)
+        broker.register(LaunchAgents, launch)
+        broker.register(AssembleAndWriteReport, assemble)
+
+        for fact_type in (
+            ArticlePrepared,
+            AgentStarted,
+            AgentSucceeded,
+            AgentFailed,
+            AgentOutputsAccepted,
+            ReportJsonWritten,
+            ReportPrintStarted,
+            ReportPrintFinished,
+            ReviewCompleted,
+            ReviewFailed,
+        ):
+            broker.subscribe(fact_type, run_log)
+
+        for fact_type in (
+            ArticlePrepared,
+            AgentSucceeded,
+            AgentFailed,
+            ReviewCompleted,
+        ):
+            broker.subscribe(fact_type, coordinator)
+
+        broker.subscribe(ReviewCompleted, outcome)
+
+        self._broker = broker
+        self._outcome = outcome
+
+    @property
+    def broker(self) -> InMemoryBroker:
         """
-        Run the agents of every catalog property and print their report.
+        Message broker for publishing requirements and observing facts.
 
-        :param text: marked-up article text
-        :param output_dir: dir of numbered run dirs
-
-        :raises PropertyCatalogError: when the property catalog or its
-            translation cannot be read
-        :raises PoolStartError: when the agents cannot start
-        :raises PropertyDocsError: when a property's docs cannot be read
-        :raises MissingApiKeyError: when ``CURSOR_API_KEY`` is not set
-        :raises ReportError: when the report cannot be built, written or
-            printed
-        :raises RunDirReadError: when a run dir file cannot be read
-        :raises RunDirWriteError: when a run dir file cannot be written
-
-        :return: the new run dir
+        :return: in-memory broker wired for one review
         """
-        # Read the translation before the agents run: a broken one fails fast.
-        labels = RUSSIAN_LABELS.with_names(
-            self._catalog.names(RUSSIAN_LABELS.language)
-        )
-        run_dir = self.run_agents(self._catalog, text, output_dir)
-        report = self._report_factory.from_claims(
-            run_dir.read_article(), run_dir.read_claims()
-        )
-        strategies = self._write_strategy_factory
-        report.write(strategies.json(run_dir.path))
-        report.write(strategies.printed(
-            self._report_printer, labels, run_dir.path
-        ))
-        return run_dir
+        return self._broker
 
-    def run_agents(
-        self, catalog: PropertyCatalog, text: str, output_dir: Path
-    ) -> RunDir:
+    @property
+    def outcome(self) -> ReviewOutcome:
         """
-        Run the agent of every catalog property on the article.
+        Successful run dir path after ``ReviewCompleted``.
 
-        :param catalog: property catalog
-        :param text: marked-up article text
-        :param output_dir: dir of numbered run dirs
-
-        :raises PropertyDocsError: when a property's docs cannot be read
-        :raises MissingApiKeyError: when ``CURSOR_API_KEY`` is not set
-        :raises PoolStartError: when no agents can run
-
-        :return: the new run dir
+        :return: outcome subscriber updated by the broker
         """
-        self._agent_factory.check()
-        run_dir = self._run_dirs.create(output_dir, text)
-        try:
-            prompts = self._collect_prompts(catalog, run_dir)
-        except PropertyDocsError:
-            run_dir.remove()
-            raise
-        if not prompts:
-            run_dir.remove()
-            raise NoAgentsError("no agents registered")
-        launched, statuses = self._execute_agents(prompts, run_dir)
-        run_dir.accept_agent_outputs(launched, statuses)
-        return run_dir
-
-    def _collect_prompts(
-        self,
-        catalog: PropertyCatalog,
-        run_dir: RunDir,
-    ) -> dict[AgentDefinitionID, str]:
-        """
-        Build review prompts for every catalog property.
-
-        :param catalog: property catalog
-        :param run_dir: new run dir
-
-        :raises PropertyDocsError: when a property's docs cannot be read
-
-        :return: prompts by property id
-        """
-        prompts: dict[AgentDefinitionID, str] = {}
-        for definition in catalog.agents():
-            prompts[definition.id] = self._prompt_builder.build(
-                definition, run_dir
-            )
-        return prompts
-
-    def _execute_agents(
-        self,
-        prompts: dict[AgentDefinitionID, str],
-        run_dir: RunDir,
-    ) -> tuple[list[AgentDefinitionID], dict[AgentDefinitionID, AgentStatus]]:
-        """
-        Start every prepared agent and wait for the pool to finish.
-
-        :param prompts: review prompts by property id
-        :param run_dir: run dir passed to each agent
-
-        :return: launched property ids and per-agent statuses
-        """
-        pool = AIPool()
-        launched: list[AgentDefinitionID] = []
-        for agent_id, prompt in prompts.items():
-            pool.add_agent(
-                self._agent_factory.create(
-                    agent_id, prompt, run_dir.path
-                )
-            )
-            launched.append(agent_id)
-        return launched, pool.execute().statuses
+        return self._outcome
