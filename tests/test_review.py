@@ -1,15 +1,22 @@
+import logging
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
-from ai_reviewer.ai_pool import PoolStartError
+from ai_reviewer.ai_pool import NoAgentsError, PoolStartError
 from ai_reviewer.ai_pool.cursor import MissingApiKeyError
 from ai_reviewer.brief import PropertyDocsError
 from ai_reviewer.errors import ReviewError
-from ai_reviewer.properties import AgentDefinitionID, PropertyCatalog
-from ai_reviewer.review import PROPERTIES_DIR, ReviewRun
+from ai_reviewer.main import ReviewCommandLine
+from ai_reviewer.properties import AgentDefinitionID, PropertyCatalogError
+from ai_reviewer.review import ReviewRun
+from ai_reviewer.review.requirements import ReviewArticle
 from ai_reviewer.run_dir import RunDirWriteError
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+TEST_ARTICLE = REPO_ROOT / "tests" / "data" / "test_article.docx"
 
 
 @dataclass
@@ -36,20 +43,46 @@ class FakeCursorAgentFactory:
         return FakeAgent(agent_id, context, working_dir)
 
 
-def setup_catalog(tmp_path, *names, broken: frozenset[str] = frozenset()):
+def setup_catalog(
+    tmp_path,
+    *names,
+    broken_instruction: frozenset[str] = frozenset(),
+    broken_reference: frozenset[str] = frozenset(),
+) -> Path:
     props = tmp_path / "props"
     props.mkdir(parents=True, exist_ok=True)
     (props / "IO-structure.md").write_text("IO", encoding="utf-8")
     for name in names:
         directory = props / name
         directory.mkdir(parents=True)
-        (directory / "instruction.md").write_text(f"in-{name}", encoding="utf-8")
+        instruction = directory / "instruction.md"
+        if name in broken_instruction:
+            instruction.write_bytes(b"\xff\xfe")
+        else:
+            instruction.write_text(f"in-{name}", encoding="utf-8")
         reference = directory / "reference.md"
-        if name in broken:
+        if name in broken_reference:
             reference.write_bytes(b"\xff\xfe")
         else:
             reference.write_text(f"ref-{name}", encoding="utf-8")
-    return PropertyCatalog(props)
+    return props
+
+
+def patch_review_run(monkeypatch, props: Path) -> None:
+    monkeypatch.setattr("ai_reviewer.review.run.PROPERTIES_DIR", props)
+    monkeypatch.setattr(
+        "ai_reviewer.review.run.CursorAgentFactory", FakeCursorAgentFactory
+    )
+
+
+def publish_review(
+    monkeypatch, props: Path, output_dir: Path, article: Path = TEST_ARTICLE
+) -> ReviewRun:
+    patch_review_run(monkeypatch, props)
+    monkeypatch.setenv("CURSOR_API_KEY", "key")
+    review = ReviewRun()
+    review.broker.publish(ReviewArticle(article, output_dir))
+    return review
 
 
 def test_review_error_hierarchy():
@@ -60,52 +93,91 @@ def test_review_error_hierarchy():
 
 
 def test_all_property_docs_fail(tmp_path, monkeypatch):
-    catalog = setup_catalog(tmp_path, "alpha", "beta", broken=frozenset({"alpha", "beta"}))
-    monkeypatch.setenv("CURSOR_API_KEY", "key")
-    monkeypatch.setattr(
-        "ai_reviewer.review.run.CursorAgentFactory", FakeCursorAgentFactory
+    props = setup_catalog(
+        tmp_path,
+        "alpha",
+        "beta",
+        broken_instruction=frozenset({"alpha", "beta"}),
     )
+    patch_review_run(monkeypatch, props)
+    monkeypatch.setenv("CURSOR_API_KEY", "key")
 
     with pytest.raises(PropertyDocsError, match="^cannot read property docs:"):
-        ReviewRun().run_agents(catalog, "article", tmp_path / "runs")
+        ReviewRun().broker.publish(ReviewArticle(TEST_ARTICLE, tmp_path / "runs"))
 
     assert not (tmp_path / "runs" / "1").exists()
 
 
 def test_mixed_property_docs_and_agents(tmp_path, monkeypatch):
-    catalog = setup_catalog(tmp_path, "good", "bad", broken=frozenset({"bad"}))
-    monkeypatch.setenv("CURSOR_API_KEY", "key")
-    monkeypatch.setattr(
-        "ai_reviewer.review.run.CursorAgentFactory", FakeCursorAgentFactory
+    props = setup_catalog(
+        tmp_path, "good", "bad", broken_instruction=frozenset({"bad"})
     )
+    patch_review_run(monkeypatch, props)
+    monkeypatch.setenv("CURSOR_API_KEY", "key")
 
     with pytest.raises(PropertyDocsError, match="^cannot read property docs:"):
-        ReviewRun().run_agents(catalog, "article text", tmp_path / "runs")
+        ReviewRun().broker.publish(ReviewArticle(TEST_ARTICLE, tmp_path / "runs"))
 
     assert not (tmp_path / "runs" / "1").exists()
 
 
-def test_run_dir_numbering_via_run_agents(tmp_path, monkeypatch):
+def test_broken_reference_fails_preflight_without_run_dir(tmp_path, monkeypatch):
+    props = setup_catalog(
+        tmp_path, "alpha", broken_reference=frozenset({"alpha"})
+    )
+    patch_review_run(monkeypatch, props)
+    monkeypatch.setenv("CURSOR_API_KEY", "key")
+
+    with pytest.raises(PropertyCatalogError, match="^cannot read "):
+        ReviewRun().broker.publish(ReviewArticle(TEST_ARTICLE, tmp_path / "runs"))
+
+    assert not (tmp_path / "runs" / "1").exists()
+
+
+def test_empty_catalog_removes_run_dir(tmp_path, monkeypatch):
+    props = setup_catalog(tmp_path)
+    patch_review_run(monkeypatch, props)
+    monkeypatch.setenv("CURSOR_API_KEY", "key")
+
+    with pytest.raises(NoAgentsError, match="^no agents registered$"):
+        ReviewRun().broker.publish(ReviewArticle(TEST_ARTICLE, tmp_path / "runs"))
+
+    assert not (tmp_path / "runs" / "1").exists()
+
+
+def test_run_dir_numbering(tmp_path, monkeypatch, caplog):
     runs = tmp_path / "runs"
     for name in ("1", "7", "x"):
         (runs / name).mkdir(parents=True)
-    catalog = setup_catalog(tmp_path, "solo")
-    monkeypatch.setenv("CURSOR_API_KEY", "key")
-    monkeypatch.setattr(
-        "ai_reviewer.review.run.CursorAgentFactory", FakeCursorAgentFactory
-    )
+    props = setup_catalog(tmp_path, "solo")
 
-    run_dir = ReviewRun().run_agents(catalog, "text", runs)
+    with caplog.at_level(logging.INFO):
+        review = publish_review(monkeypatch, props, runs)
 
-    assert run_dir.path == runs / "8"
-    assert (run_dir.path / "solo.json").is_file()
+    assert review.outcome.path == runs / "8"
+    assert (review.outcome.path / "solo.json").is_file()
+    assert (review.outcome.path / "report.json").is_file()
+    assert "solo" in caplog.text
 
 
-def test_missing_api_key_via_run_agents(tmp_path, monkeypatch):
+def test_missing_api_key(tmp_path, monkeypatch):
     monkeypatch.delenv("CURSOR_API_KEY", raising=False)
-    catalog = PropertyCatalog(PROPERTIES_DIR)
 
     with pytest.raises(MissingApiKeyError, match="^CURSOR_API_KEY is not set$"):
-        ReviewRun().run_agents(catalog, "x", tmp_path / "out")
+        ReviewRun().broker.publish(ReviewArticle(TEST_ARTICLE, tmp_path / "out"))
 
     assert not (tmp_path / "out").exists()
+
+
+def test_cli_missing_api_key(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("CURSOR_API_KEY", raising=False)
+    out = tmp_path / "out"
+
+    code = ReviewCommandLine().run([str(TEST_ARTICLE), str(out)])
+
+    assert code == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert re.search(r"^error: ", captured.err, re.MULTILINE)
+    assert "CURSOR_API_KEY is not set" in captured.err
+    assert not out.exists()
