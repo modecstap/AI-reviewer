@@ -9,6 +9,7 @@ Python ≥ 3.12; run from repo root.
 - Install: `pip install -e .[dev]`
 - Test: `python -m pytest`
 - Review an article: `python -m ai_reviewer.main <article.docx> <output_dir>` — splits the article, runs the agents of every property in `./properties` in a new run dir `<output_dir>/<N>/`, writes `report.json` and the printed files there; needs `CURSOR_API_KEY`.
+- HTTP review server: `python -m ai_reviewer.http` — FastAPI on `127.0.0.1:8000` (`--host` / `--port`); `POST /reviews` with `Authorization: Bearer <jwt>` and a `.docx` upload, WebSocket `/reviews/{id}/events`, `GET` of the four report files; needs `CURSOR_API_KEY`; optional `AI_REVIEWER_OUTPUT_DIR` (default `output`); writes `<root>/<user_id>/<N>/` with the same artifacts as a CLI run; JWT signature and expiry are not verified (`sub` is the user id for paths).
 - PDF needs Pango (Windows): install MSYS2, run `pacman -S mingw-w64-ucrt-x86_64-pango` in the UCRT64 shell, set `WEASYPRINT_DLL_DIRECTORIES=C:\msys64\ucrt64\bin`.
 
 ## Layout
@@ -25,6 +26,7 @@ Python ≥ 3.12; run from repo root.
 - `ai_reviewer/ai_pool/` — abstract agent and parallel `execute`; `cursor/` factory builds one Cursor agent per id (shared bridge, `CURSOR_API_KEY`). No prompt assembly, no claims parse, no numbered run dir.
 - `ai_reviewer/report/` — builds the report and owns the `report.json` format; `printer/` renders it as HTML/CSS/PDF.
 - `ai_reviewer/run_dir/` — `RunDir` session, numbering, `PropertyFile`, reading and writing `report.json` and the printed files.
+- `ai_reviewer/http/` — FastAPI transport: stub Bearer `User`, in-memory `review_id`, live registry, routes.
 - `tests/` — pytest tests; `tests/data/` — sample articles.
 - `properties/<property>/instruction.md` — prompt for the review agent of that property; `reference.md` — required criteria handbook: Definition, Assessment questions, numbered type titles under Violation types (including Other). Not per-type examples or fix recipes. One dir per property; the dir name is the property id: `<output_dir>/<N>/<id>.json`, the `report.json` key and the key in `properties/translation/<lang>.json`. `translation/` is not a property.
 - `.agents/docs/` — agent-facing docs (index below).

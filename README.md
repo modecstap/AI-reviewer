@@ -20,7 +20,7 @@ AI-reviewer is a command-line tool that reviews an academic article in `.docx` f
 
 AI-reviewer takes an academic article (`.docx`) and splits it into chapters and paragraphs. Then it runs AI agents in parallel, one per academic-writing property. Each agent reads the article and writes its claims: a quote from the text, the violation types, a description of the problem, and suggested corrections. When all agents finish, the tool merges their claims into one report, grouped by chapter and paragraph, and prints it as HTML and PDF.
 
-Today the project is a CLI tool. The full spec of the file formats is in [.agents/docs/purpose.md](.agents/docs/purpose.md) (in Russian).
+The project ships as a CLI and an HTTP API on FastAPI. The full spec of the file formats is in [.agents/docs/purpose.md](.agents/docs/purpose.md) (in Russian).
 
 ## Features
 
@@ -31,6 +31,7 @@ Today the project is a CLI tool. The full spec of the file formats is in [.agent
 - Builds `report.json`: claims of all properties, grouped by chapter and paragraph.
 - Prints the report as `report.html`, `report.css` and `report.pdf`, with a title page, a statistics page and a page per chapter with its claims.
 - Prints the report in Russian.
+- HTTP API: upload a `.docx` with a Bearer JWT, stream pipeline events over WebSocket, download the report files when the review completes.
 
 ## Tech stack
 
@@ -38,6 +39,7 @@ Today the project is a CLI tool. The full spec of the file formats is in [.agent
 - [python-docx](https://python-docx.readthedocs.io/) — reads the `.docx` article.
 - [Cursor SDK](https://pypi.org/project/cursor-sdk/) (`cursor-sdk`) — runs the review agents on the `composer-2.5` model.
 - [WeasyPrint](https://weasyprint.org/) with Pango — renders the PDF report.
+- [FastAPI](https://fastapi.tiangolo.com/) and [Uvicorn](https://www.uvicorn.org/) — HTTP review API (`python -m ai_reviewer.http`).
 - [pytest](https://pytest.org/) — tests.
 
 ## Installation
@@ -81,6 +83,18 @@ Run the command from the repo root: the CLI reads `properties/` relative to the 
 
 On success, the CLI prints the path of the new run dir and exits with code `0`. On an expected failure, it prints `error: <message>` to stderr and exits with code `1`.
 
+### HTTP API
+
+Set `CURSOR_API_KEY` and start the server from the repo root (default `127.0.0.1:8000`):
+
+```sh
+python -m ai_reviewer.http
+```
+
+Optional flags: `--host`, `--port`. Send `Authorization: Bearer <jwt>` on every request; the server reads `sub` as the user id (signature and expiry are not verified). Upload a `.docx` with `POST /reviews` (multipart field `article`) to get `{ "id": "<review_id>" }`. Connect to `WebSocket /reviews/{id}/events` for pipeline facts as JSON. After the review completes, download `report.json`, `report.html`, `report.css`, and `report.pdf` from `GET /reviews/{id}/files/...`.
+
+Run files are written under `<output_root>/<user_id>/<N>/`, where `output_root` is `AI_REVIEWER_OUTPUT_DIR` or `output`. Each numbered run dir has the same files as a CLI run (see [Usage](#usage)).
+
 ## Usage
 
 Each run creates a new run dir `<output_dir>/<N>/`. `<N>` is the largest existing number plus 1; the first run is `1`. The run dir holds:
@@ -116,6 +130,7 @@ ai_reviewer/            Python package
   report/               builds the report and owns the report.json format
     printer/            renders the report as HTML/CSS/PDF
   run_dir/              run dir files: numbering, reading, writing
+  http/                 FastAPI transport: Bearer JWT user, in-memory reviews, routes
 properties/             one dir per property
   <property>/
     instruction.md      prompt for the review agent of the property
@@ -137,12 +152,13 @@ More docs:
 Environment variables:
 
 - `CURSOR_API_KEY` — required. The Cursor SDK uses it to run the agents. The run fails when it is not set or blank.
+- `AI_REVIEWER_OUTPUT_DIR` — HTTP only. Root directory for review output (default `output`, cwd-relative). Each authenticated user gets `<root>/<user_id>/<N>/`.
 - `WEASYPRINT_DLL_DIRECTORIES` — Windows only. Path to the Pango DLLs for the PDF, for example `C:\msys64\ucrt64\bin`.
 
 Other settings:
 
 - The model is hard-coded as `MODEL` in `ai_reviewer/review/run.py` (`composer-2.5`). Edit it there to use another model.
-- The CLI reads `properties/` relative to the working directory, so run it from the repo root.
+- The CLI and HTTP server read `properties/` relative to the working directory, so start them from the repo root.
 
 To add a property:
 
@@ -165,5 +181,4 @@ The tests need no real `CURSOR_API_KEY`. The PDF tests run WeasyPrint, so they n
 
 ## Roadmap
 
-- An API server to upload an article and get the report.
-- A choice of the report print language: English labels exist, but the CLI prints only in Russian.
+- A choice of the report print language: English labels exist, but the CLI and HTTP server print only in Russian.
