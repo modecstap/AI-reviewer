@@ -10,7 +10,7 @@ Reviews an academic `.docx`: parallel agents check academic-writing properties, 
 - [brief](brief/index.md) — Review prompt from `AgentDefinition` and a `RunDir` handle.
 - [ai_pool](ai_pool/index.md) — Abstract agent and parallel `execute`; `cursor/` factory builds one Cursor agent per id (shared bridge, `CURSOR_API_KEY`).
 - [report](report/index.md) — Builds the report and owns the `report.json` format.
-- [run_dir](run_dir/index.md) — `RunDir` session, numbering, `PropertyFile`, and reading and writing `report.json` and the printed files.
+- [run_dir](run_dir/index.md) — `RunDir` session, numbering, `PropertyFile`, reading run-dir files, and atomic write of `article.txt`.
 - [users](users/index.md) — Accounts: register, login, confirm, password reset; PostgreSQL store, SMTP, access JWTs; `User` id/name for review ownership.
 - [http](http/index.md) — FastAPI transport: auth routes, verified Bearer `User`, in-memory `review_id`, live registry, and routes.
 

@@ -7,6 +7,8 @@ from ai_reviewer.properties import AgentDefinitionID
 from .layout import RunDirs
 from .property_file import PropertyFile
 from .reader import RunDirReader
+
+
 class RunDir:
     """Handle of one review run ``<output_dir>/<N>/``."""
 
