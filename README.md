@@ -31,7 +31,7 @@ The project ships as a CLI and an HTTP API on FastAPI. The full spec of the file
 - Builds `report.json`: claims of all properties, grouped by chapter and paragraph.
 - Prints the report as `report.html`, `report.css` and `report.pdf`, with a title page, a statistics page and a page per chapter with its claims.
 - Prints the report in Russian.
-- HTTP API: upload a `.docx` with a Bearer JWT, stream pipeline events over WebSocket, download the report files when the review completes.
+- HTTP API: register, confirm email, and log in for an access JWT; upload a `.docx` with that token, stream events over WebSocket, download the report files when the review completes.
 
 ## Tech stack
 
@@ -85,13 +85,23 @@ On success, the CLI prints the path of the new run dir and exits with code `0`. 
 
 ### HTTP API
 
-Set `CURSOR_API_KEY` and start the server from the repo root (default `127.0.0.1:8000`):
+Apply the database schema once (from the repo root, with `AI_REVIEWER_DATABASE_URL` set):
+
+```sh
+alembic upgrade head
+```
+
+Set the HTTP environment variables (see [Configuration](#configuration)), `CURSOR_API_KEY`, and start the server (default `127.0.0.1:8000`):
 
 ```sh
 python -m ai_reviewer.cmd.http
 ```
 
-Optional flags: `--host`, `--port`. Send `Authorization: Bearer <jwt>` on every request; the server reads `sub` as the user id (signature and expiry are not verified). Upload a `.docx` with `POST /reviews` (multipart field `article`) to get `{ "id": "<review_id>" }`. Connect to `WebSocket /reviews/{id}/events` for pipeline facts as JSON. After the review completes, download `report.json`, `report.html`, `report.css`, and `report.pdf` from `GET /reviews/{id}/files/...`.
+Optional flags: `--host`, `--port`. The process refuses to start if any required HTTP variable is missing.
+
+**Accounts.** `POST /auth/register` with JSON `email`, `password`, and `name` returns `201` `{"id": "<user_id>"}`; the user is unconfirmed until they follow the link in the confirmation email. Confirm with `GET /auth/confirm?token=...` or `POST /auth/confirm` with `{"token": "..."}` (`204`). `POST /auth/login` with `email` and `password` returns `200` `{"token": "<jwt>"}` — an HS256 access JWT (12 hours); `sub` is the stored user id. Reset a password with `POST /auth/forgot-password` and `POST /auth/reset-password`.
+
+**Reviews.** Send `Authorization: Bearer <jwt>` on review routes and the WebSocket; the server verifies the JWT signature and `exp` and requires a confirmed user. Upload a `.docx` with `POST /reviews` (multipart field `article`) to get `{ "id": "<review_id>" }`. Connect to `WebSocket /reviews/{id}/events` for pipeline facts as JSON. After the review completes, download `report.json`, `report.html`, `report.css`, and `report.pdf` from `GET /reviews/{id}/files/...`.
 
 Run files are written under `<output_root>/<user_id>/<N>/`, where `output_root` is `AI_REVIEWER_OUTPUT_DIR` or `output`. Each numbered run dir has the same files as a CLI run (see [Usage](#usage)).
 
@@ -130,7 +140,8 @@ ai_reviewer/            Python package
   report/               builds the report and owns the report.json format
     printer/            renders the report as HTML/CSS/PDF
   run_dir/              run dir files: numbering, reading, writing
-  http/                 FastAPI transport: Bearer JWT user, in-memory reviews, routes
+  users/                accounts: PostgreSQL store, SMTP, HS256 access tokens
+  http/                 FastAPI transport: auth and review routes, in-memory reviews
 properties/             one dir per property
   <property>/
     instruction.md      prompt for the review agent of the property
@@ -151,9 +162,15 @@ More docs:
 
 Environment variables:
 
-- `CURSOR_API_KEY` — required. The Cursor SDK uses it to run the agents. The run fails when it is not set or blank.
-- `AI_REVIEWER_OUTPUT_DIR` — HTTP only. Root directory for review output (default `output`, cwd-relative). Each authenticated user gets `<root>/<user_id>/<N>/`.
+- `CURSOR_API_KEY` — required for a review run. The Cursor SDK uses it to run the agents. The run fails when it is not set or blank. The CLI needs only this variable (plus optional Windows Pango settings).
+- `AI_REVIEWER_OUTPUT_DIR` — HTTP only, optional. Root directory for review output (default `output`, cwd-relative). Each authenticated user gets `<root>/<user_id>/<N>/`.
+- `AI_REVIEWER_DATABASE_URL` — HTTP only, required. SQLAlchemy URL for PostgreSQL, for example `postgresql+psycopg://user:pass@localhost:5432/ai_reviewer`. Used by the server and by `alembic upgrade head`; the HTTP process does not create tables on startup.
+- `AI_REVIEWER_JWT_SECRET` — HTTP only, required. Secret for HS256 access JWTs issued at login.
+- `AI_REVIEWER_PUBLIC_URL` — HTTP only, required. Public base URL of the API with no trailing slash; used in confirmation email links.
+- `AI_REVIEWER_SMTP_HOST`, `AI_REVIEWER_SMTP_PORT`, `AI_REVIEWER_SMTP_USERNAME`, `AI_REVIEWER_SMTP_PASSWORD`, `AI_REVIEWER_SMTP_FROM` — HTTP only, required. Outbound mail for registration and password reset; the server connects with STARTTLS on each send.
 - `WEASYPRINT_DLL_DIRECTORIES` — Windows only. Path to the Pango DLLs for the PDF, for example `C:\msys64\ucrt64\bin`.
+
+The HTTP process exits at startup with `error: missing …` if any required HTTP variable above is absent or blank (after trimming whitespace where applicable).
 
 Other settings:
 
@@ -177,7 +194,9 @@ Run the tests from the repo root:
 python -m pytest
 ```
 
-The tests need no real `CURSOR_API_KEY`. The PDF tests run WeasyPrint, so they need Pango (see [Installation](#installation)).
+The tests need no real `CURSOR_API_KEY`. The PDF tests run WeasyPrint, so they need Pango (see [Installation](#installation)). CLI and report tests need no database.
+
+Auth and HTTP review tests need PostgreSQL: set `AI_REVIEWER_TEST_DATABASE_URL` (for example `postgresql+psycopg://ai_reviewer:ai_reviewer@localhost:5432/ai_reviewer_test`). Pytest runs Alembic migrations on that database and truncates the `users` table between tests. The HTTP server never reads the test URL.
 
 ## Roadmap
 
