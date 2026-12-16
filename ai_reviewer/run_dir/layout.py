@@ -29,13 +29,22 @@ class RunDirs:
 
         :return: handle of the new run dir ``<output_dir>/<N>/``
         """
-        run_dir_path = self._next_run_dir(output_dir)
-        try:
-            run_dir_path.mkdir(parents=True)
-        except OSError as error:
-            raise RunDirWriteError(
-                f"cannot create {run_dir_path}: {error}"
-            ) from error
+        max_attempts = 16
+        run_dir_path = output_dir / "0"
+        for attempt in range(max_attempts):
+            run_dir_path = self._next_run_dir(output_dir)
+            try:
+                run_dir_path.mkdir(parents=True)
+                break
+            except FileExistsError as error:
+                if attempt == max_attempts - 1:
+                    raise RunDirWriteError(
+                        f"cannot create {run_dir_path}: {error}"
+                    ) from error
+            except OSError as error:
+                raise RunDirWriteError(
+                    f"cannot create {run_dir_path}: {error}"
+                ) from error
         path = self.article_file(run_dir_path)
         try:
             path.write_text(article, encoding="utf-8", newline="")
