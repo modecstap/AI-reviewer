@@ -4,25 +4,31 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from ai_reviewer.http.accounts import AuthRoutes
 from ai_reviewer.http.api import ReviewRoutes
 from ai_reviewer.http.live import ReviewRegistry
 from ai_reviewer.http.openapi import install_websocket_openapi
+from ai_reviewer.users import AccountApi
 
 
 class ReviewApp:
     """Owns output root, review registry, and the FastAPI application."""
 
-    def __init__(self, output_root: Path) -> None:
+    def __init__(self, output_root: Path, accounts: AccountApi) -> None:
         """
         Build the HTTP review API rooted at ``output_root``.
 
         :param output_root: parent of per-user run directory trees
+        :param accounts: in-process account API for auth and JWT verification
         """
         self._output_root = output_root
         self._registry = ReviewRegistry(output_root)
         self._application = FastAPI()
-        routes = ReviewRoutes(self._registry)
-        self._register_routes(routes)
+        self._application.state.access_tokens = accounts.access_tokens
+        self._application.state.authenticate = accounts.authenticate
+        review_routes = ReviewRoutes(self._registry)
+        auth_routes = AuthRoutes(accounts)
+        self._register_routes(review_routes, auth_routes)
         install_websocket_openapi(self._application)
 
     @property
@@ -30,26 +36,40 @@ class ReviewApp:
         """ASGI application for uvicorn or ``TestClient``."""
         return self._application
 
-    def _register_routes(self, routes: ReviewRoutes) -> None:
+    def _register_routes(
+        self,
+        review_routes: ReviewRoutes,
+        auth_routes: AuthRoutes,
+    ) -> None:
         """
-        Attach review route handlers to the FastAPI instance.
+        Attach review and auth route handlers to the FastAPI instance.
 
-        :param routes: handlers bound to this app's registry
+        :param review_routes: handlers bound to this app's registry
+        :param auth_routes: account registration and login handlers
         """
         application = self._application
-        application.post("/reviews")(routes.create_review)
+        application.post("/auth/register")(auth_routes.register)
+        application.post("/auth/login")(auth_routes.login)
+        application.get("/auth/confirm")(auth_routes.confirm_get)
+        application.post("/auth/confirm")(auth_routes.confirm_post)
+        application.post("/auth/resend-confirmation")(
+            auth_routes.resend_confirmation,
+        )
+        application.post("/auth/forgot-password")(auth_routes.forgot_password)
+        application.post("/auth/reset-password")(auth_routes.reset_password)
+        application.post("/reviews")(review_routes.create_review)
         application.websocket("/reviews/{review_id}/events")(
-            routes.review_events,
+            review_routes.review_events,
         )
         application.get("/reviews/{review_id}/files/report.json")(
-            routes.report_json,
+            review_routes.report_json,
         )
         application.get("/reviews/{review_id}/files/report.pdf")(
-            routes.report_pdf,
+            review_routes.report_pdf,
         )
         application.get("/reviews/{review_id}/files/report.html")(
-            routes.report_html,
+            review_routes.report_html,
         )
         application.get("/reviews/{review_id}/files/report.css")(
-            routes.report_css,
+            review_routes.report_css,
         )

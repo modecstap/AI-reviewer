@@ -8,7 +8,7 @@ from queue import SimpleQueue
 
 from ai_reviewer.errors import ReviewError
 from ai_reviewer.http.events import FactJson
-from ai_reviewer.http.user import User
+from ai_reviewer.users import User
 from ai_reviewer.messages import Fact
 from ai_reviewer.review.facts import (
     AgentFailed,

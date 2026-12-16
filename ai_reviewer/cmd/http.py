@@ -8,6 +8,8 @@ from pathlib import Path
 import uvicorn
 
 from ai_reviewer.http.app import ReviewApp
+from ai_reviewer.http.settings import HttpEnvironment, MissingHttpConfiguration
+from ai_reviewer.users import AccountApi
 
 
 class HttpReviewCommandLine:
@@ -26,7 +28,13 @@ class HttpReviewCommandLine:
         """
         options = self._argument_parser().parse_args(arguments)
         output_root = self._output_root()
-        application = ReviewApp(output_root).app
+        try:
+            environment = HttpEnvironment.from_mapping(os.environ)
+        except MissingHttpConfiguration as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 1
+        accounts = AccountApi(environment.account_settings())
+        application = ReviewApp(output_root, accounts).app
         uvicorn.run(application, host=options.host, port=options.port)
         return 0
 

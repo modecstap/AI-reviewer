@@ -11,7 +11,7 @@ from starlette.responses import FileResponse, JSONResponse, Response
 
 from ai_reviewer.http.auth import current_user
 from ai_reviewer.http.live import SOCKET_CLOSE, LiveReview, ReviewRegistry
-from ai_reviewer.http.user import User
+from ai_reviewer.users import User
 
 _TERMINAL_FACT_TYPES = frozenset({"ReviewCompleted", "ReviewFailed"})
 
