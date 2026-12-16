@@ -39,7 +39,7 @@ The project ships as a CLI and an HTTP API on FastAPI. The full spec of the file
 - [python-docx](https://python-docx.readthedocs.io/) — reads the `.docx` article.
 - [Cursor SDK](https://pypi.org/project/cursor-sdk/) (`cursor-sdk`) — runs the review agents on the `composer-2.5` model.
 - [WeasyPrint](https://weasyprint.org/) with Pango — renders the PDF report.
-- [FastAPI](https://fastapi.tiangolo.com/) and [Uvicorn](https://www.uvicorn.org/) — HTTP review API (`python -m ai_reviewer.http`).
+- [FastAPI](https://fastapi.tiangolo.com/) and [Uvicorn](https://www.uvicorn.org/) — HTTP review API (`python -m ai_reviewer.cmd.http`).
 - [pytest](https://pytest.org/) — tests.
 
 ## Installation
@@ -73,7 +73,7 @@ The project ships as a CLI and an HTTP API on FastAPI. The full spec of the file
 Set `CURSOR_API_KEY` and run the CLI from the repo root:
 
 ```sh
-python -m ai_reviewer.main <article.docx> <output_dir>
+python -m ai_reviewer.cmd.review <article.docx> <output_dir>
 ```
 
 - `<article.docx>` — path to the article.
@@ -88,7 +88,7 @@ On success, the CLI prints the path of the new run dir and exits with code `0`. 
 Set `CURSOR_API_KEY` and start the server from the repo root (default `127.0.0.1:8000`):
 
 ```sh
-python -m ai_reviewer.http
+python -m ai_reviewer.cmd.http
 ```
 
 Optional flags: `--host`, `--port`. Send `Authorization: Bearer <jwt>` on every request; the server reads `sub` as the user id (signature and expiry are not verified). Upload a `.docx` with `POST /reviews` (multipart field `article`) to get `{ "id": "<review_id>" }`. Connect to `WebSocket /reviews/{id}/events` for pipeline facts as JSON. After the review completes, download `report.json`, `report.html`, `report.css`, and `report.pdf` from `GET /reviews/{id}/files/...`.

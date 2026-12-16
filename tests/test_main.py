@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from ai_reviewer.main import ReviewCommandLine
+from ai_reviewer.cmd.review import ReviewCommandLine
 
 ROOT = Path(__file__).resolve().parent.parent
 ARTICLE = ROOT / "tests" / "data" / "test_article.docx"

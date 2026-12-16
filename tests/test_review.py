@@ -10,7 +10,7 @@ from ai_reviewer.ai_pool import NoAgentsError, PoolStartError
 from ai_reviewer.ai_pool.cursor import MissingApiKeyError
 from ai_reviewer.brief import PropertyDocsError
 from ai_reviewer.errors import ReviewError
-from ai_reviewer.main import ReviewCommandLine
+from ai_reviewer.cmd.review import ReviewCommandLine
 from ai_reviewer.properties import AgentDefinitionID, PropertyCatalogError
 from ai_reviewer.review import ReviewRun
 from ai_reviewer.review.requirements import ReviewArticle

@@ -36,6 +36,7 @@ packages = [
     "ai_reviewer.report.printer.pdf",
     "ai_reviewer.run_dir",
     "ai_reviewer.review",
+    "ai_reviewer.cmd",
     "ai_reviewer.http",
 ]
 
