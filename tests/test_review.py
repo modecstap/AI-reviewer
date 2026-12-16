@@ -1,5 +1,6 @@
 import logging
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from ai_reviewer.main import ReviewCommandLine
 from ai_reviewer.properties import AgentDefinitionID, PropertyCatalogError
 from ai_reviewer.review import ReviewRun
 from ai_reviewer.review.requirements import ReviewArticle
-from ai_reviewer.run_dir import RunDirWriteError
+from ai_reviewer.run_dir import RunDirWriteError, RunDirs
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEST_ARTICLE = REPO_ROOT / "tests" / "data" / "test_article.docx"
@@ -149,6 +150,38 @@ def test_empty_catalog_removes_run_dir(tmp_path, monkeypatch):
         ReviewRun().broker.publish(ReviewArticle(TEST_ARTICLE, tmp_path / "runs"))
 
     assert not (tmp_path / "runs" / "1").exists()
+
+
+def test_concurrent_run_dirs_create_distinct_numbers(tmp_path):
+    output_dir = tmp_path / "runs"
+    layout = RunDirs()
+    article = "marked-up article"
+    results: list[Path] = []
+    errors: list[BaseException] = []
+    lock = threading.Lock()
+
+    def create_run() -> None:
+        try:
+            run_dir = layout.create(output_dir, article)
+            with lock:
+                results.append(run_dir.path)
+        except BaseException as error:
+            with lock:
+                errors.append(error)
+
+    threads = [threading.Thread(target=create_run) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert not errors
+    assert len(results) == 2
+    numbers = {path.name for path in results}
+    assert len(numbers) == 2
+    for path in results:
+        assert path.is_dir()
+        assert (path / "article.txt").read_text(encoding="utf-8", newline="") == article
 
 
 def test_run_dir_numbering(tmp_path, monkeypatch, caplog):
