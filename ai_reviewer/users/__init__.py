@@ -1,3 +1,4 @@
+from .api import AccountApi
 from .errors import (
     AccountError,
     AuthenticationFailed,
@@ -11,10 +12,13 @@ from .errors import (
     MailDeliveryFailed,
     NameAlreadyTaken,
 )
+from .settings import AccountSettings
 from .user import User
 
 __all__ = [
+    "AccountApi",
     "AccountError",
+    "AccountSettings",
     "AuthenticationFailed",
     "EmailAlreadyRegistered",
     "EmailNotConfirmed",
