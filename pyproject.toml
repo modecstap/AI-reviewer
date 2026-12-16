@@ -11,6 +11,9 @@ dependencies = [
     "cursor-sdk>=1.0.37",
     "weasyprint>=70",
     "fastapi",
+    "sqlalchemy>=2",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.1",
     "uvicorn[standard]",
     "python-multipart",
     "PyJWT",
@@ -38,6 +41,7 @@ packages = [
     "ai_reviewer.review",
     "ai_reviewer.cmd",
     "ai_reviewer.http",
+    "ai_reviewer.users",
 ]
 
 [tool.setuptools.package-data]
