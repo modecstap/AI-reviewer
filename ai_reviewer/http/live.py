@@ -24,12 +24,7 @@ from ai_reviewer.review.facts import (
 )
 from ai_reviewer.review.requirements import ReviewArticle
 from ai_reviewer.review.run import ReviewRun
-from ai_reviewer.run_dir.files import (
-    CSS_FILE,
-    HTML_FILE,
-    PDF_FILE,
-    REPORT_FILE,
-)
+from ai_reviewer.run_dir import REPORT_FILES
 
 logger = logging.getLogger(__name__)
 
@@ -47,14 +42,6 @@ _PIPELINE_FACT_TYPES = (
     ReviewCompleted,
     ReviewFailed,
 )
-
-_REPORT_FILES = {
-    "report.json": REPORT_FILE,
-    "report.html": HTML_FILE,
-    "report.css": CSS_FILE,
-    "report.pdf": PDF_FILE,
-}
-
 
 class _LiveFactSubscriber:
     """Buffers serialized facts and pushes them to attached socket queues."""
@@ -177,13 +164,12 @@ class LiveReview:
 
         :return: absolute path when completed and known, else ``None``
         """
-        file_name = _REPORT_FILES.get(report_name)
-        if file_name is None:
+        if report_name not in REPORT_FILES:
             return None
         with self._lock:
             if self._terminal != "completed" or self._run_dir is None:
                 return None
-            return self._run_dir / file_name
+            return self._run_dir / report_name
 
     def _remember_run_dir(self, message: Fact) -> None:
         run_dir = getattr(message, "run_dir", None)

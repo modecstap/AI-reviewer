@@ -1,12 +1,11 @@
 from pathlib import Path
 
 from ai_reviewer.report.printer import ReportLabels, ReportPrinter
+from ai_reviewer.run_dir import REPORT_FILE
 
 from .json_strategy import JsonStrategy
 from .printed_strategy import PrintedStrategy
 from .strategy import Strategy
-
-REPORT_FILE = "report.json"
 
 
 class WriteStrategyFactory:

@@ -8,6 +8,7 @@ from ai_reviewer.http.accounts import AuthRoutes
 from ai_reviewer.http.api import ReviewRoutes
 from ai_reviewer.http.live import ReviewRegistry
 from ai_reviewer.http.openapi import install_websocket_openapi
+from ai_reviewer.run_dir import CSS_FILE, HTML_FILE, PDF_FILE, REPORT_FILE
 from ai_reviewer.users import AccountApi
 
 
@@ -61,15 +62,15 @@ class ReviewApp:
         application.websocket("/reviews/{review_id}/events")(
             review_routes.review_events,
         )
-        application.get("/reviews/{review_id}/files/report.json")(
+        application.get(f"/reviews/{{review_id}}/files/{REPORT_FILE}")(
             review_routes.report_json,
         )
-        application.get("/reviews/{review_id}/files/report.pdf")(
+        application.get(f"/reviews/{{review_id}}/files/{PDF_FILE}")(
             review_routes.report_pdf,
         )
-        application.get("/reviews/{review_id}/files/report.html")(
+        application.get(f"/reviews/{{review_id}}/files/{HTML_FILE}")(
             review_routes.report_html,
         )
-        application.get("/reviews/{review_id}/files/report.css")(
+        application.get(f"/reviews/{{review_id}}/files/{CSS_FILE}")(
             review_routes.report_css,
         )

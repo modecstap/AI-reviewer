@@ -3,11 +3,7 @@ from pathlib import Path
 from ai_reviewer.report.entities import ReportChapter
 from ai_reviewer.report.errors import ReportError
 from ai_reviewer.report.printer import ReportLabels, ReportPrinter
-from ai_reviewer.run_dir import AtomicFile, RunDirWriteError
-
-HTML_FILE = "report.html"
-CSS_FILE = "report.css"
-PDF_FILE = "report.pdf"
+from ai_reviewer.run_dir import AtomicFile, CSS_FILE, HTML_FILE, PDF_FILE, RunDirWriteError
 
 
 class PrintedStrategy:

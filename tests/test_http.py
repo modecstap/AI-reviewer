@@ -16,12 +16,7 @@ from ai_reviewer.ai_pool.cursor import MissingApiKeyError
 from ai_reviewer.http import ReviewApp
 from ai_reviewer.properties import AgentDefinitionID
 from ai_reviewer.users import AccountApi, AccountSettings, MailDeliveryFailed
-from ai_reviewer.run_dir.files import (
-    CSS_FILE,
-    HTML_FILE,
-    PDF_FILE,
-    REPORT_FILE,
-)
+from ai_reviewer.run_dir import CSS_FILE, HTML_FILE, PDF_FILE, REPORT_FILE
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEST_ARTICLE = REPO_ROOT / "tests" / "data" / "test_article.docx"

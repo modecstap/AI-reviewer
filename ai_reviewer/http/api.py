@@ -11,15 +11,16 @@ from starlette.responses import FileResponse, JSONResponse, Response
 
 from ai_reviewer.http.auth import current_user
 from ai_reviewer.http.live import SOCKET_CLOSE, LiveReview, ReviewRegistry
+from ai_reviewer.run_dir import CSS_FILE, HTML_FILE, PDF_FILE, REPORT_FILE
 from ai_reviewer.users import User
 
 _TERMINAL_FACT_TYPES = frozenset({"ReviewCompleted", "ReviewFailed"})
 
 _REPORT_CONTENT_TYPES = {
-    "report.json": "application/json",
-    "report.pdf": "application/pdf",
-    "report.html": "text/html; charset=utf-8",
-    "report.css": "text/css; charset=utf-8",
+    REPORT_FILE: "application/json",
+    PDF_FILE: "application/pdf",
+    HTML_FILE: "text/html; charset=utf-8",
+    CSS_FILE: "text/css; charset=utf-8",
 }
 
 
@@ -96,7 +97,7 @@ class ReviewRoutes:
 
         :return: file bytes or an error response
         """
-        return self._report_file(review_id, user, "report.json")
+        return self._report_file(review_id, user, REPORT_FILE)
 
     async def report_pdf(
         self,
@@ -111,7 +112,7 @@ class ReviewRoutes:
 
         :return: file bytes or an error response
         """
-        return self._report_file(review_id, user, "report.pdf")
+        return self._report_file(review_id, user, PDF_FILE)
 
     async def report_html(
         self,
@@ -126,7 +127,7 @@ class ReviewRoutes:
 
         :return: file bytes or an error response
         """
-        return self._report_file(review_id, user, "report.html")
+        return self._report_file(review_id, user, HTML_FILE)
 
     async def report_css(
         self,
@@ -141,7 +142,7 @@ class ReviewRoutes:
 
         :return: file bytes or an error response
         """
-        return self._report_file(review_id, user, "report.css")
+        return self._report_file(review_id, user, CSS_FILE)
 
     def _report_file(
         self,
