@@ -7,6 +7,7 @@ One agent-neutral setup shared by every coding agent on the team.
 - `AGENTS.md` — canonical lean index: one-liner, commands, hard constraints, docs index, plans convention. Links docs with plain markdown links, never `@` imports (some agents load imports eagerly, defeating progressive disclosure).
 - `CLAUDE.md` — only `@AGENTS.md`; Claude-only instructions may follow the import.
 - `.agents/docs/` — governing docs, each linked from `AGENTS.md` with a "read when…" hook. Add a doc only when content exists for it.
+- `.agents/docs/modules/` — package index tree mirroring `ai_reviewer/`; only the root [index.md](modules/index.md) is linked from `AGENTS.md`.
 - `.agents/skills/<name>/` — canonical project skills (none yet).
 - `.agents/plans/` — agent plans, gitignored.
 

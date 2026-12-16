@@ -1,0 +1,25 @@
+Accounts: register, login, confirm, password reset; PostgreSQL store, SMTP, access JWTs; `User` id/name for review ownership.
+
+- [access_token.py](../../../../ai_reviewer/users/access_token.py) — Issue and verify HS256 access JWTs.
+- [account.py](../../../../ai_reviewer/users/account.py) — One user row: credentials, confirmation, and reset token fields.
+- [api.py](../../../../ai_reviewer/users/api.py) — Wire account use cases and access-token verification.
+- [authenticate.py](../../../../ai_reviewer/users/authenticate.py) — Resolve a verified access token to a confirmed user.
+- [confirm.py](../../../../ai_reviewer/users/confirm.py) — Confirm an account from a one-time token.
+- [deps.py](../../../../ai_reviewer/users/deps.py) — Shared dependencies for account use cases.
+- [display_name.py](../../../../ai_reviewer/users/display_name.py) — Display name spelling and case-insensitive lookup key.
+- [email_address.py](../../../../ai_reviewer/users/email_address.py) — Email spelling and case-insensitive lookup key.
+- [errors.py](../../../../ai_reviewer/users/errors.py) — Expected failures in account rules or use cases.
+- [forgot.py](../../../../ai_reviewer/users/forgot.py) — Forgot-password use case.
+- [letters.py](../../../../ai_reviewer/users/letters.py) — SMTP subject and body text for account messages.
+- [login.py](../../../../ai_reviewer/users/login.py) — Login use case.
+- [mail.py](../../../../ai_reviewer/users/mail.py) — Outbound account email delivery.
+- [password.py](../../../../ai_reviewer/users/password.py) — Password length rules, sealing, and verification.
+- [postgres.py](../../../../ai_reviewer/users/postgres.py) — PostgreSQL `users` table and account store.
+- [register.py](../../../../ai_reviewer/users/register.py) — Registration use case.
+- [resend.py](../../../../ai_reviewer/users/resend.py) — Resend-confirmation use case.
+- [reset.py](../../../../ai_reviewer/users/reset.py) — Password-reset use case.
+- [settings.py](../../../../ai_reviewer/users/settings.py) — Configuration for the in-process account API.
+- [smtp.py](../../../../ai_reviewer/users/smtp.py) — Deliver account letters over SMTP with STARTTLS.
+- [store.py](../../../../ai_reviewer/users/store.py) — Account store port and one-transaction handle.
+- [tokens.py](../../../../ai_reviewer/users/tokens.py) — URL-safe account tokens and SHA-256 digests for storage.
+- [user.py](../../../../ai_reviewer/users/user.py) — Confirmed caller identity for review ownership and run directories.

@@ -2,6 +2,10 @@
 
 Steps for creating and changing the structure. Target structure: [reference guide](structure-reference.md). Workflow for working with existing code: [changing code](change-howto.md).
 
+## Module index
+
+`.agents/docs/modules/` mirrors `ai_reviewer/` (one `index.md` per package). Adding, removing, or renaming a Python package or a listed `.py` file also updates that `index.md` and the parent's nested-package or file list.
+
 ## Add a New File
 
 1. Describe the file's responsibility in one sentence.
