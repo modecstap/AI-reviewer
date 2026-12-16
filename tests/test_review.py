@@ -42,6 +42,12 @@ class FakeCursorAgentFactory:
     ) -> FakeAgent:
         return FakeAgent(agent_id, context, working_dir)
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args) -> None:
+        pass
+
 
 def setup_catalog(
     tmp_path,

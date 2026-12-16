@@ -1,4 +1,4 @@
-"""Cursor SDK adapter that builds one agent per property."""
+"""Cursor SDK adapter that builds agents sharing one Cursor bridge."""
 
 from .factory import CursorAgentFactory, MissingApiKeyError
 

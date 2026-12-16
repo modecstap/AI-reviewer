@@ -22,7 +22,7 @@ Python ≥ 3.12; run from repo root.
 - `ai_reviewer/properties/` — catalog of `properties/`: agent definitions, type numbers, translations.
 - `ai_reviewer/claims/` — `Claim` and the `<property>.json` parser.
 - `ai_reviewer/brief/` — review prompt from `AgentDefinition` and a `RunDir` handle.
-- `ai_reviewer/ai_pool/` — abstract agent and parallel `execute`; `cursor/` factory builds one Cursor agent per id (own bridge, `CURSOR_API_KEY`). No prompt assembly, no claims parse, no numbered run dir.
+- `ai_reviewer/ai_pool/` — abstract agent and parallel `execute`; `cursor/` factory builds one Cursor agent per id (shared bridge, `CURSOR_API_KEY`). No prompt assembly, no claims parse, no numbered run dir.
 - `ai_reviewer/report/` — builds the report and owns the `report.json` format; `printer/` renders it as HTML/CSS/PDF.
 - `ai_reviewer/run_dir/` — `RunDir` session, numbering, `PropertyFile`, reading and writing `report.json` and the printed files.
 - `tests/` — pytest tests; `tests/data/` — sample articles.

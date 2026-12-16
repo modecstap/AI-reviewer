@@ -24,7 +24,7 @@ class LaunchAgentsHandler:
         Set up the handler.
 
         :param broker: broker used to publish agent facts
-        :param factory: creates one agent per property
+        :param factory: creates agents that share one Cursor bridge
         :param catalog: property definitions and docs
         """
         self._broker = broker
@@ -55,11 +55,29 @@ class LaunchAgentsHandler:
         if not message.agent_ids or not prompts:
             run_dir.remove()
             raise NoAgentsError("no agents registered")
-        pool = AIPool()
-        for agent_id, prompt in prompts.items():
-            agent = self._factory.create(agent_id, prompt, run_dir.path)
-            pool.add_agent(PublishingAgent(self._broker, agent))
-        pool.execute()
+        self._run_pool(prompts, run_dir)
+
+    def _run_pool(
+        self,
+        prompts: dict[AgentDefinitionID, str],
+        run_dir: RunDir,
+    ) -> None:
+        """
+        Create agents, run them, and close the shared bridge.
+
+        :param prompts: review prompt text by property id
+        :param run_dir: workspace for every agent
+        """
+        with self._factory:
+            pool = AIPool()
+            for agent_id, prompt in prompts.items():
+                agent = self._factory.create(
+                    agent_id, prompt, run_dir.path
+                )
+                pool.add_agent(
+                    PublishingAgent(self._broker, agent)
+                )
+            pool.execute()
 
     def _collect_prompts(
         self,
