@@ -14,8 +14,30 @@ class AccountToken:
         :return: raw urlsafe token and SHA-256 hex digest for the database
         """
         raw = secrets.token_urlsafe(32)
-        digest = hashlib.sha256(raw.encode()).hexdigest()
-        return raw, digest
+        return raw, cls.digest(raw)
+
+    @classmethod
+    def digest(cls, raw: str) -> str:
+        """
+        SHA-256 hex digest of a raw urlsafe token.
+
+        :param raw: token string sent to the user
+
+        :return: hex digest stored in the database
+        """
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+    @classmethod
+    def expired(cls, expires_at: datetime | None, now: datetime) -> bool:
+        """
+        True when the token deadline is missing or not after ``now``.
+
+        :param expires_at: stored expiry, if any
+        :param now: aware UTC instant
+
+        :return: whether the token must be treated as expired
+        """
+        return expires_at is None or expires_at <= now
 
     @classmethod
     def confirmation_deadline(cls, now: datetime) -> datetime:

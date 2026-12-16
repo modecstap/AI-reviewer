@@ -1,10 +1,10 @@
-import hashlib
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from ai_reviewer.users.deps import AccountDeps
 from ai_reviewer.users.errors import InvalidOrExpiredToken
 from ai_reviewer.users.password import Password
+from ai_reviewer.users.tokens import AccountToken
 
 
 @dataclass(frozen=True)
@@ -36,15 +36,14 @@ class ResetPassword:
         :raises InvalidOrExpiredToken: when the token is unknown or expired
         """
         password_hash = Password.seal(request.password)
-        digest = hashlib.sha256(request.token.encode()).hexdigest()
+        digest = AccountToken.digest(request.token)
         transaction = self._deps.store.begin()
         try:
             account = transaction.by_reset_token_hash(digest)
             now = datetime.now(timezone.utc)
             if account is None:
                 raise InvalidOrExpiredToken
-            expires = account.reset_token_expires_at
-            if expires is None or expires <= now:
+            if AccountToken.expired(account.reset_token_expires_at, now):
                 raise InvalidOrExpiredToken
             transaction.save(account.reset_password(password_hash))
             transaction.commit()
