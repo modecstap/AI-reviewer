@@ -61,15 +61,16 @@ class ReviewRoutes:
     async def review_events(
         self,
         websocket: WebSocket,
+        review_id: str,
         user: User = Depends(current_user),
     ) -> None:
         """
         Stream buffered and live pipeline facts as JSON text frames.
 
         :param websocket: connection at ``/reviews/{review_id}/events``
+        :param review_id: id from ``POST /reviews``
         :param user: authenticated caller
         """
-        review_id = websocket.path_params["review_id"]
         await websocket.accept()
         live = self._registry.lookup(user, review_id)
         if live is None:

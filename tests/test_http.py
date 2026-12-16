@@ -603,6 +603,17 @@ def test_get_report_while_running_and_after_failure(tmp_path, monkeypatch):
     assert any(item["type"] == "ReviewFailed" for item in payloads)
 
 
+def test_openapi_documents_review_events_websocket(tmp_path):
+    client = TestClient(ReviewApp(tmp_path).app)
+    response = client.get("/openapi.json")
+    assert response.status_code == 200
+    path_item = response.json()["paths"]["/reviews/{review_id}/events"]
+    operation = path_item["get"]
+    assert operation["x-websocket"] is True
+    param_names = {item["name"] for item in operation["parameters"]}
+    assert param_names == {"review_id"}
+
+
 def test_new_registry_forgets_old_review_id(tmp_path, monkeypatch):
     props = setup_catalog(tmp_path, "solo")
     patch_review_run(monkeypatch, props)

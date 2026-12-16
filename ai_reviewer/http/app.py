@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from ai_reviewer.http.api import ReviewRoutes
 from ai_reviewer.http.live import ReviewRegistry
+from ai_reviewer.http.openapi import install_websocket_openapi
 
 
 class ReviewApp:
@@ -22,6 +23,7 @@ class ReviewApp:
         self._application = FastAPI()
         routes = ReviewRoutes(self._registry)
         self._register_routes(routes)
+        install_websocket_openapi(self._application)
 
     @property
     def app(self) -> FastAPI:
