@@ -22,7 +22,7 @@ from ai_reviewer.report.printer.pdf import PdfRenderer
 from ai_reviewer.report.printer.printer import STYLESHEET
 from ai_reviewer.report.printer.statistics import StatisticsPageRenderer
 from ai_reviewer.report.printer.title_page import TitlePageRenderer
-from ai_reviewer.run_dir import PrintedReport, RunDir, RunDirReadError, RunDirWriter
+from ai_reviewer.run_dir import RunDir, RunDirReadError
 from ai_reviewer.splitter import NO_HEADING
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -521,13 +521,3 @@ def test_printed_strategy_writes_files(tmp_path):
     assert (run_dir.path / "report.html").read_text(encoding="utf-8") == "<p>ж</p>"
     assert (run_dir.path / "report.css").read_text(encoding="utf-8") == "/* ж */"
     assert (run_dir.path / "report.pdf").read_bytes() == b"%PDF-x"
-
-
-def test_writer_saves_and_overwrites(tmp_path):
-    for mark in ["old", "new"]:
-        RunDirWriter().write_printed(tmp_path, PrintedReport(f"<p>{mark} ж</p>", f"/* {mark} */", f"%PDF-{mark}".encode()))
-
-    assert (tmp_path / "report.html").read_text(encoding="utf-8") == "<p>new ж</p>"
-    assert (tmp_path / "report.css").read_text(encoding="utf-8") == "/* new */"
-    assert (tmp_path / "report.pdf").read_bytes() == b"%PDF-new"
-    assert sorted(path.name for path in tmp_path.iterdir()) == ["report.css", "report.html", "report.pdf"]

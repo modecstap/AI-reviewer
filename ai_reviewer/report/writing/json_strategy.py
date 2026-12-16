@@ -1,9 +1,9 @@
 from pathlib import Path
 
 from ai_reviewer.report.entities import ReportChapter
+from ai_reviewer.report.errors import ReportError
 from ai_reviewer.report.json_format import ReportJson
-
-from .output_file import OutputFile
+from ai_reviewer.run_dir import AtomicFile, RunDirWriteError
 
 
 class JsonStrategy:
@@ -17,7 +17,7 @@ class JsonStrategy:
         """
         self._path = path
         self._report_json = ReportJson()
-        self._output_file = OutputFile()
+        self._atomic_file = AtomicFile()
 
     def write(self, chapters: list[ReportChapter]) -> None:
         """
@@ -28,4 +28,7 @@ class JsonStrategy:
         :raises ReportError: when the file cannot be written
         """
         text = self._report_json.write(chapters)
-        self._output_file.write(self._path, text)
+        try:
+            self._atomic_file.write(self._path, text)
+        except RunDirWriteError as error:
+            raise ReportError(str(error)) from error

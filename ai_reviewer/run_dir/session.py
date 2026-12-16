@@ -7,8 +7,6 @@ from ai_reviewer.properties import AgentDefinitionID
 from .layout import RunDirs
 from .property_file import PropertyFile
 from .reader import RunDirReader
-from .writer import RunDirWriter
-
 class RunDir:
     """Handle of one review run ``<output_dir>/<N>/``."""
 
@@ -17,7 +15,6 @@ class RunDir:
         path: Path,
         layout: RunDirs | None = None,
         reader: RunDirReader | None = None,
-        writer: RunDirWriter | None = None,
         property_file: PropertyFile | None = None,
     ) -> None:
         """
@@ -26,13 +23,11 @@ class RunDir:
         :param path: run dir ``<output_dir>/<N>/``
         :param layout: file naming for this run dir; default when omitted
         :param reader: run dir reader; default when omitted
-        :param writer: run dir writer; default when omitted
         :param property_file: property output acceptance; default when omitted
         """
         self._path = path
         self._layout = layout or RunDirs()
         self._reader = reader or RunDirReader()
-        self._writer = writer or RunDirWriter()
         self._property_file = property_file or PropertyFile()
 
     @property

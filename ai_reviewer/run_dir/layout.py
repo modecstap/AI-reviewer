@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ai_reviewer.properties import AgentDefinitionID
 
+from .atomic_file import AtomicFile
 from .errors import RunDirWriteError
 from .files import ARTICLE_FILE, PROPERTY_FILE
 
@@ -47,10 +48,10 @@ class RunDirs:
                 ) from error
         path = self.article_file(run_dir_path)
         try:
-            path.write_text(article, encoding="utf-8", newline="")
-        except OSError as error:
+            AtomicFile().write(path, article)
+        except RunDirWriteError:
             self.remove(run_dir_path)
-            raise RunDirWriteError(f"cannot write {path}: {error}") from error
+            raise
         from .session import RunDir
 
         return RunDir(run_dir_path, layout=self)
