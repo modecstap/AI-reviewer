@@ -2,7 +2,7 @@
 
 - [atomic_file.py](../../../../ai_reviewer/run_dir/atomic_file.py) — Write a file through a temporary file so readers never see a half write.
 - [errors.py](../../../../ai_reviewer/run_dir/errors.py) — Read and write failures of a run dir.
-- [files.py](../../../../ai_reviewer/run_dir/files.py) — File-name constants of one run dir.
+- [files.py](../../../../ai_reviewer/run_dir/files.py) — File-name constants of one run dir, including the four report outputs.
 - [layout.py](../../../../ai_reviewer/run_dir/layout.py) — Create, remove, and name the files of numbered run dirs.
 - [property_file.py](../../../../ai_reviewer/run_dir/property_file.py) — Accept or remove a property findings file after an agent run.
 - [reader.py](../../../../ai_reviewer/run_dir/reader.py) — Read the article, property claims, and `report.json` text.
