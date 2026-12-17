@@ -20,7 +20,7 @@ Accounts: register, login, confirm, password reset; PostgreSQL store, SMTP, acce
 - [register.py](../../../../ai_reviewer/users/register.py) — Registration use case.
 - [resend.py](../../../../ai_reviewer/users/resend.py) — Resend-confirmation use case.
 - [reset.py](../../../../ai_reviewer/users/reset.py) — Password-reset use case.
-- [settings.py](../../../../ai_reviewer/users/settings.py) — Configuration for the in-process account API.
+- [settings.py](../../../../ai_reviewer/users/settings.py) — HTTP process environment and account API configuration.
 - [smtp.py](../../../../ai_reviewer/users/smtp.py) — Deliver account letters over SMTP with STARTTLS.
 - [store.py](../../../../ai_reviewer/users/store.py) — Account store port and one-transaction handle.
 - [tokens.py](../../../../ai_reviewer/users/tokens.py) — URL-safe account tokens and SHA-256 digests for storage.

@@ -17,7 +17,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from ai_reviewer.cmd.http import HttpReviewCommandLine
 from ai_reviewer.http import ReviewApp
-from ai_reviewer.http.settings import HttpEnvironment
+from ai_reviewer.users import AccountSettings
 from ai_reviewer.users import MailDeliveryFailed
 from ai_reviewer.users.account import Account
 from ai_reviewer.users.letters import AccountLetters
@@ -158,8 +158,8 @@ def test_http_startup_invalid_smtp_port(port_text, monkeypatch, capsys):
 def test_public_url_stored_without_trailing_slash():
     mapping = full_http_env("postgresql+psycopg://example")
     mapping["AI_REVIEWER_PUBLIC_URL"] = f"{_PUBLIC_URL}/"
-    environment = HttpEnvironment.from_mapping(mapping)
-    assert environment.public_url == _PUBLIC_URL
+    settings = AccountSettings.from_mapping(mapping)
+    assert settings.public_url == _PUBLIC_URL
 
 
 def test_http_startup_success_calls_uvicorn(monkeypatch, postgres_engine):
