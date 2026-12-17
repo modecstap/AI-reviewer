@@ -5,7 +5,9 @@ from cursor_sdk import ModelParameterValue, ModelSelection
 from ai_reviewer.ai_pool.cursor import CursorAgentFactory
 from ai_reviewer.messages import InMemoryBroker
 from ai_reviewer.properties import PropertyCatalog
+from ai_reviewer.report.printer import RUSSIAN_LABELS
 
+from .built_report import BuiltReport
 from .coordinator import Coordinator
 from .facts import (
     AgentFailed,
@@ -20,16 +22,23 @@ from .facts import (
     ReviewFailed,
 )
 from .handlers import (
-    AssembleAndWriteReportHandler,
+    AcceptAgentOutputsHandler,
+    BuildReportHandler,
     LaunchAgentsHandler,
     PrepareArticleHandler,
+    PrintReportDeps,
+    PrintReportHandler,
+    WriteReportJsonHandler,
 )
 from .outcome import ReviewOutcome
 from .requirements import (
-    AssembleAndWriteReport,
+    AcceptAgentOutputs,
+    BuildReport,
     LaunchAgents,
     PrepareArticle,
+    PrintReport,
     ReviewArticle,
+    WriteReportJson,
 )
 from .run_log import RunLog
 
@@ -48,17 +57,26 @@ class ReviewRun:
         catalog = PropertyCatalog(PROPERTIES_DIR)
         factory = CursorAgentFactory(MODEL)
         broker = InMemoryBroker()
-        coordinator = Coordinator(broker, catalog, factory)
+        labels = RUSSIAN_LABELS
+        built = BuiltReport()
+        coordinator = Coordinator(broker, catalog, factory, labels)
         prepare = PrepareArticleHandler(broker)
         launch = LaunchAgentsHandler(broker, factory, catalog)
-        assemble = AssembleAndWriteReportHandler(broker, catalog)
+        accept = AcceptAgentOutputsHandler(broker)
+        build = BuildReportHandler(built)
+        write_json = WriteReportJsonHandler(broker, built)
+        print_deps = PrintReportDeps(broker, catalog, labels, built)
+        print_report = PrintReportHandler(print_deps)
         run_log = RunLog()
         outcome = ReviewOutcome()
 
         broker.register(ReviewArticle, coordinator)
         broker.register(PrepareArticle, prepare)
         broker.register(LaunchAgents, launch)
-        broker.register(AssembleAndWriteReport, assemble)
+        broker.register(AcceptAgentOutputs, accept)
+        broker.register(BuildReport, build)
+        broker.register(WriteReportJson, write_json)
+        broker.register(PrintReport, print_report)
 
         for fact_type in (
             ArticlePrepared,
@@ -78,7 +96,6 @@ class ReviewRun:
             ArticlePrepared,
             AgentSucceeded,
             AgentFailed,
-            ReviewCompleted,
         ):
             broker.subscribe(fact_type, coordinator)
 

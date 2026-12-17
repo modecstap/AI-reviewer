@@ -1,20 +1,25 @@
 import logging
 import re
+import shutil
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
-from ai_reviewer.ai_pool import NoAgentsError, PoolStartError
+from ai_reviewer.ai_pool import AgentRunError, NoAgentsError, PoolStartError
 from ai_reviewer.ai_pool.cursor import MissingApiKeyError
 from ai_reviewer.brief import PropertyDocsError
 from ai_reviewer.errors import ReviewError
 from ai_reviewer.cmd.review import ReviewCommandLine
+from ai_reviewer.http.live import ReviewRegistry
 from ai_reviewer.properties import AgentDefinitionID, PropertyCatalogError
+from ai_reviewer.report import ReportFactory
 from ai_reviewer.review import ReviewRun
 from ai_reviewer.review.requirements import ReviewArticle
 from ai_reviewer.run_dir import RunDirWriteError, RunDirs
+from ai_reviewer.users import User
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEST_ARTICLE = REPO_ROOT / "tests" / "data" / "test_article.docx"
@@ -48,6 +53,20 @@ class FakeCursorAgentFactory:
 
     def __exit__(self, *args) -> None:
         pass
+
+
+class WriteThenFailFakeAgent(FakeAgent):
+    def run(self) -> None:
+        path = self.working_dir / f"{self.id.value}.json"
+        path.write_text("[]", encoding="utf-8")
+        raise AgentRunError("agent failed after write")
+
+
+class WriteThenFailFakeCursorAgentFactory(FakeCursorAgentFactory):
+    def create(
+        self, property_id: AgentDefinitionID, context: str, working_dir: Path
+    ) -> FakeAgent:
+        return WriteThenFailFakeAgent(property_id, context, working_dir)
 
 
 def setup_catalog(
@@ -220,3 +239,63 @@ def test_cli_missing_api_key(tmp_path, monkeypatch, capsys):
     assert re.search(r"^error: ", captured.err, re.MULTILINE)
     assert "CURSOR_API_KEY is not set" in captured.err
     assert not out.exists()
+
+
+def test_report_build_failure_keeps_run_dir(tmp_path, monkeypatch, capsys):
+    props = setup_catalog(tmp_path, "solo")
+    patch_review_run(monkeypatch, props)
+    monkeypatch.setenv("CURSOR_API_KEY", "key")
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(ReportFactory, "from_claims", boom)
+
+    runs = tmp_path / "runs"
+    code = ReviewCommandLine().run([str(TEST_ARTICLE), str(runs)])
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert captured.out == ""
+    assert re.search(r"^error: ", captured.err, re.MULTILINE)
+    assert "boom" in captured.err
+    assert (runs / "1").is_dir()
+
+    article_copy = tmp_path / "article.docx"
+    shutil.copy(TEST_ARTICLE, article_copy)
+    registry = ReviewRegistry(tmp_path / "http")
+    user = User(id="user-1", name="alice")
+    review_id = registry.start(user, article_copy)
+    deadline = time.monotonic() + 30.0
+    live = None
+    while time.monotonic() < deadline:
+        live = registry.lookup(user, review_id)
+        if live is not None and not live.is_running():
+            break
+        time.sleep(0.05)
+    else:
+        pytest.fail("http review did not finish in time")
+    assert live is not None
+    reason = live.failure_reason()
+    assert reason is not None
+    assert "boom" in reason
+
+
+def test_failed_agent_run_completes_without_property_file(
+    tmp_path, monkeypatch
+):
+    props = setup_catalog(tmp_path, "solo")
+    monkeypatch.setattr("ai_reviewer.review.run.PROPERTIES_DIR", props)
+    monkeypatch.setattr(
+        "ai_reviewer.review.run.CursorAgentFactory",
+        WriteThenFailFakeCursorAgentFactory,
+    )
+    monkeypatch.setenv("CURSOR_API_KEY", "key")
+    runs = tmp_path / "runs"
+    review = ReviewRun()
+    review.broker.publish(ReviewArticle(TEST_ARTICLE, runs))
+    run_path = review.outcome.path
+
+    assert run_path.is_dir()
+    assert (run_path / "report.json").is_file()
+    assert not (run_path / "solo.json").exists()

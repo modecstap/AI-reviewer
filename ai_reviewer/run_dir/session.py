@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from ai_reviewer.ai_pool import AgentStatus
 from ai_reviewer.article import MarkedArticle
 from ai_reviewer.claims import Claim
 from ai_reviewer.properties import AgentDefinitionID
@@ -49,31 +48,23 @@ class RunDir:
         """Path of ``<property_id>.json`` in this run dir."""
         return self._layout.property_file(self._path, property_id)
 
-    def accept_agent_outputs(
-        self,
-        launched: list[AgentDefinitionID],
-        statuses: dict[AgentDefinitionID, AgentStatus],
-    ) -> tuple[tuple[AgentDefinitionID, str], ...]:
+    def remove_property_file(self, property_id: AgentDefinitionID) -> None:
         """
-        Keep property files only for agents that succeeded and passed checks.
+        Remove one property output file from this run dir.
 
-        :param launched: property ids that were started
-        :param statuses: per-agent run statuses from the pool
-
-        :return: rejected property id and reason for failed file checks
+        :param property_id: property whose ``<id>.json`` is removed
         """
-        rejected: list[tuple[AgentDefinitionID, str]] = []
-        for agent_id in launched:
-            path = self.property_file(agent_id)
-            status = statuses[agent_id]
-            if not status.ok:
-                self._property_file.remove(path)
-                continue
-            reason = self._property_file.check(path)
-            if reason is not None:
-                rejected.append((agent_id, reason))
-                self._property_file.remove(path)
-        return tuple(rejected)
+        self._property_file.remove(self.property_file(property_id))
+
+    def check_property_file(self, property_id: AgentDefinitionID) -> str | None:
+        """
+        Validate one property output file.
+
+        :param property_id: property whose file is checked
+
+        :return: rejection reason, or ``None`` when the file is valid
+        """
+        return self._property_file.check(self.property_file(property_id))
 
     def read_article(self) -> MarkedArticle:
         """

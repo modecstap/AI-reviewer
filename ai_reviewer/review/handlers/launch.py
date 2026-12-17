@@ -47,13 +47,8 @@ class LaunchAgentsHandler:
         if not isinstance(message, LaunchAgents):
             raise TypeError(f"expected LaunchAgents, got {type(message).__name__}")
         run_dir = RunDir(message.run_dir)
-        try:
-            prompts = self._collect_prompts(message.property_ids, run_dir)
-        except PropertyDocsError:
-            run_dir.remove()
-            raise
+        prompts = self._collect_prompts(message.property_ids, run_dir)
         if not message.property_ids or not prompts:
-            run_dir.remove()
             raise NoAgentsError("no agents registered")
         self._run_pool(prompts, run_dir)
 

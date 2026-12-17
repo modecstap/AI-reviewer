@@ -4,6 +4,8 @@ from pathlib import Path
 from ai_reviewer.messages import Requirement
 from ai_reviewer.properties import AgentDefinitionID
 
+from .facts import AgentFailed
+
 
 @dataclass(frozen=True)
 class ReviewArticle(Requirement):
@@ -30,9 +32,30 @@ class LaunchAgents(Requirement):
 
 
 @dataclass(frozen=True)
-class AssembleAndWriteReport(Requirement):
-    """Accept agent outputs, build the report, and write json and printed files."""
+class AcceptAgentOutputs(Requirement):
+    """Validate and accept property output files after agents finish."""
 
     run_dir: Path
     launched: tuple[AgentDefinitionID, ...]
-    failed: tuple[AgentDefinitionID, ...]
+    failures: tuple[AgentFailed, ...]
+
+
+@dataclass(frozen=True)
+class BuildReport(Requirement):
+    """Build the in-memory report from the run dir."""
+
+    run_dir: Path
+
+
+@dataclass(frozen=True)
+class WriteReportJson(Requirement):
+    """Write ``report.json`` for the run."""
+
+    run_dir: Path
+
+
+@dataclass(frozen=True)
+class PrintReport(Requirement):
+    """Write printed report files for the run."""
+
+    run_dir: Path
