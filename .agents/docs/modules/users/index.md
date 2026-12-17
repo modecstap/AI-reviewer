@@ -5,6 +5,7 @@ Accounts: register, login, confirm, password reset; PostgreSQL store, SMTP, acce
 - [api.py](../../../../ai_reviewer/users/api.py) — Wire account use cases and access-token verification.
 - [authenticate.py](../../../../ai_reviewer/users/authenticate.py) — Resolve a verified access token to a confirmed user.
 - [confirm.py](../../../../ai_reviewer/users/confirm.py) — Confirm an account from a one-time token.
+- [delivery.py](../../../../ai_reviewer/users/delivery.py) — Persist token mail and roll back on SMTP failure.
 - [deps.py](../../../../ai_reviewer/users/deps.py) — Shared dependencies for account use cases.
 - [display_name.py](../../../../ai_reviewer/users/display_name.py) — Display name spelling and case-insensitive lookup key.
 - [email_address.py](../../../../ai_reviewer/users/email_address.py) — Email spelling and case-insensitive lookup key.

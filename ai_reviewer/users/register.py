@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from ai_reviewer.users.account import Account
+from ai_reviewer.users.delivery import PendingTokenMail, TokenDelivery
 from ai_reviewer.users.deps import AccountDeps
 from ai_reviewer.users.display_name import DisplayName
 from ai_reviewer.users.email_address import EmailAddress
@@ -76,17 +77,19 @@ class RegisterAccount:
                 reset_token_hash=None,
                 reset_token_expires_at=None,
             )
-            transaction.add(account)
             subject, body = AccountLetters.confirmation(
                 self._deps.public_url,
                 raw_token,
             )
-            try:
-                self._deps.mail.send(account.email, subject, body)
-            except MailDeliveryFailed:
-                transaction.rollback()
-                raise
-            transaction.commit()
+            TokenDelivery(self._deps).commit(
+                PendingTokenMail(
+                    transaction,
+                    account,
+                    subject,
+                    body,
+                    True,
+                ),
+            )
             return account.id
         finally:
             transaction.close()

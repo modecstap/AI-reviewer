@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from ai_reviewer.users.delivery import PendingTokenMail, TokenDelivery
 from ai_reviewer.users.deps import AccountDeps
 from ai_reviewer.users.email_address import EmailAddress
 from ai_reviewer.users.errors import InvalidEmail, MailDeliveryFailed
@@ -49,16 +50,18 @@ class ResendConfirmation:
                 token_hash,
                 AccountToken.confirmation_deadline(now),
             )
-            transaction.save(updated)
             subject, body = AccountLetters.confirmation(
                 self._deps.public_url,
                 raw_token,
             )
-            try:
-                self._deps.mail.send(updated.email, subject, body)
-            except MailDeliveryFailed:
-                transaction.rollback()
-                raise
-            transaction.commit()
+            TokenDelivery(self._deps).commit(
+                PendingTokenMail(
+                    transaction,
+                    updated,
+                    subject,
+                    body,
+                    False,
+                ),
+            )
         finally:
             transaction.close()
