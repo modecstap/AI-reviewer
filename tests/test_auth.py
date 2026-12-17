@@ -5,7 +5,7 @@ import json
 import os
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -19,6 +19,7 @@ from ai_reviewer.cmd.http import HttpReviewCommandLine
 from ai_reviewer.http import ReviewApp
 from ai_reviewer.http.settings import HttpEnvironment
 from ai_reviewer.users import MailDeliveryFailed
+from ai_reviewer.users.account import Account
 from ai_reviewer.users.letters import AccountLetters
 
 from tests.test_http import (
@@ -51,24 +52,6 @@ _REQUIRED_ENV_NAMES = (
     "AI_REVIEWER_SMTP_PASSWORD",
     "AI_REVIEWER_SMTP_FROM",
 )
-
-_USER_COLUMNS = frozenset(
-    {
-        "id",
-        "email",
-        "email_key",
-        "name",
-        "name_key",
-        "password_hash",
-        "confirmed",
-        "credential_version",
-        "confirmation_token_hash",
-        "confirmation_token_expires_at",
-        "reset_token_hash",
-        "reset_token_expires_at",
-    }
-)
-
 
 @dataclass
 class AuthClient:
@@ -197,7 +180,7 @@ def test_users_table_columns(postgres_engine):
             )
         ).fetchall()
     names = {row[0] for row in rows}
-    assert _USER_COLUMNS <= names
+    assert names == {field.name for field in fields(Account)}
 
 
 def test_login_never_calls_create_all(tmp_path, monkeypatch):

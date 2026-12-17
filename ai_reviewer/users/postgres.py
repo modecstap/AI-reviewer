@@ -1,3 +1,4 @@
+from dataclasses import fields
 from datetime import datetime
 
 from psycopg.errors import UniqueViolation
@@ -52,52 +53,35 @@ class UserRow(Base):
     )
 
 
+_ACCOUNT_FIELD_NAMES = tuple(field.name for field in fields(Account))
+_ROW_COLUMN_NAMES = tuple(UserRow.__table__.columns.keys())
+if _ACCOUNT_FIELD_NAMES != _ROW_COLUMN_NAMES:
+    raise RuntimeError(
+        f"Account fields {_ACCOUNT_FIELD_NAMES!r} do not match "
+        f"UserRow columns {_ROW_COLUMN_NAMES!r}"
+    )
+
+
+def _account_field_values(account: Account) -> dict[str, object]:
+    """Map ``Account`` field names to stored values."""
+    return {
+        field.name: getattr(account, field.name) for field in fields(Account)
+    }
+
+
 def _account_from_row(row: UserRow) -> Account:
     return Account(
-        id=row.id,
-        email=row.email,
-        email_key=row.email_key,
-        name=row.name,
-        name_key=row.name_key,
-        password_hash=row.password_hash,
-        confirmed=row.confirmed,
-        credential_version=row.credential_version,
-        confirmation_token_hash=row.confirmation_token_hash,
-        confirmation_token_expires_at=row.confirmation_token_expires_at,
-        reset_token_hash=row.reset_token_hash,
-        reset_token_expires_at=row.reset_token_expires_at,
+        **{field.name: getattr(row, field.name) for field in fields(Account)},
     )
 
 
 def _apply_account(row: UserRow, account: Account) -> None:
-    row.email = account.email
-    row.email_key = account.email_key
-    row.name = account.name
-    row.name_key = account.name_key
-    row.password_hash = account.password_hash
-    row.confirmed = account.confirmed
-    row.credential_version = account.credential_version
-    row.confirmation_token_hash = account.confirmation_token_hash
-    row.confirmation_token_expires_at = account.confirmation_token_expires_at
-    row.reset_token_hash = account.reset_token_hash
-    row.reset_token_expires_at = account.reset_token_expires_at
+    for field in fields(Account):
+        setattr(row, field.name, getattr(account, field.name))
 
 
 def _row_from_account(account: Account) -> UserRow:
-    return UserRow(
-        id=account.id,
-        email=account.email,
-        email_key=account.email_key,
-        name=account.name,
-        name_key=account.name_key,
-        password_hash=account.password_hash,
-        confirmed=account.confirmed,
-        credential_version=account.credential_version,
-        confirmation_token_hash=account.confirmation_token_hash,
-        confirmation_token_expires_at=account.confirmation_token_expires_at,
-        reset_token_hash=account.reset_token_hash,
-        reset_token_expires_at=account.reset_token_expires_at,
-    )
+    return UserRow(**_account_field_values(account))
 
 
 def _load(session: Session, statement: Select[tuple[UserRow]]) -> Account | None:
