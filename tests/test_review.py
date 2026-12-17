@@ -39,9 +39,9 @@ class FakeCursorAgentFactory:
         pass
 
     def create(
-        self, agent_id: AgentDefinitionID, context: str, working_dir: Path
+        self, property_id: AgentDefinitionID, context: str, working_dir: Path
     ) -> FakeAgent:
-        return FakeAgent(agent_id, context, working_dir)
+        return FakeAgent(property_id, context, working_dir)
 
     def __enter__(self):
         return self

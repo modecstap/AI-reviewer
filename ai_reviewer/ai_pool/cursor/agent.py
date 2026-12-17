@@ -15,7 +15,7 @@ class CursorAgent:
 
     def __init__(
         self,
-        agent_id: AgentDefinitionID,
+        property_id: AgentDefinitionID,
         context: str,
         options: AgentOptions,
         shared_client: Callable[[], CursorClient],
@@ -23,12 +23,12 @@ class CursorAgent:
         """
         Set up the agent.
 
-        :param agent_id: property id of the agent
+        :param property_id: property id of the agent
         :param context: review prompt text
         :param options: Cursor options except per-run ``agent_id``
         :param shared_client: returns the factory's shared Cursor client
         """
-        self.id = agent_id
+        self.id = property_id
         self.context = context
         self.working_dir = Path(options.local.cwd)
         self._options = options

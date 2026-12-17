@@ -48,14 +48,14 @@ class CursorAgentFactory:
 
     def create(
         self,
-        agent_id: AgentDefinitionID,
+        property_id: AgentDefinitionID,
         context: str,
         working_dir: Path,
     ) -> CursorAgent:
         """
         Build a Cursor agent for one property review.
 
-        :param agent_id: property id of the agent
+        :param property_id: property id of the agent
         :param context: review prompt text
         :param working_dir: workspace the agent runs in
 
@@ -71,7 +71,7 @@ class CursorAgentFactory:
             api_key=self._api_key(),
             local=LocalAgentOptions(cwd=str(working_dir)),
         )
-        return CursorAgent(agent_id, context, options, self._ensure_client)
+        return CursorAgent(property_id, context, options, self._ensure_client)
 
     def __enter__(self) -> "CursorAgentFactory":
         """

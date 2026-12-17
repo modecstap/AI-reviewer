@@ -42,7 +42,7 @@ class Coordinator:
         Bind broker, catalog, and agent factory for one review graph.
 
         :param broker: in-process message broker
-        :param catalog: property catalog for preflight and agent ids
+        :param catalog: property catalog for preflight and property ids
         :param factory: Cursor agent factory for API key preflight
         """
         self._broker = broker
@@ -69,10 +69,10 @@ class Coordinator:
             raise TypeError(f"expected ReviewArticle, got {type(message).__name__}")
         self._reset_wait_state()
         try:
-            agent_ids = self._preflight()
+            property_ids = self._preflight()
             self._prepare(message.article, message.output_dir)
-            self._launch(agent_ids)
-            self._assemble(agent_ids)
+            self._launch(property_ids)
+            self._assemble(property_ids)
         except ReviewError as error:
             self._broker.publish(
                 ReviewFailed(reason=str(error), run_dir=self._run_dir)
@@ -118,19 +118,19 @@ class Coordinator:
         self._broker.publish(PrepareArticle(article, output_dir))
         self._article_prepared.wait()
 
-    def _launch(self, agent_ids: tuple[AgentDefinitionID, ...]) -> None:
+    def _launch(self, property_ids: tuple[AgentDefinitionID, ...]) -> None:
         assert self._run_dir is not None
         with self._state_lock:
-            self._remaining = set(agent_ids)
-        self._broker.publish(LaunchAgents(self._run_dir, agent_ids))
+            self._remaining = set(property_ids)
+        self._broker.publish(LaunchAgents(self._run_dir, property_ids))
         self._agents_done.wait()
 
-    def _assemble(self, agent_ids: tuple[AgentDefinitionID, ...]) -> None:
+    def _assemble(self, property_ids: tuple[AgentDefinitionID, ...]) -> None:
         assert self._run_dir is not None
         with self._state_lock:
             failed = tuple(self._failed)
         self._broker.publish(
-            AssembleAndWriteReport(self._run_dir, agent_ids, failed)
+            AssembleAndWriteReport(self._run_dir, property_ids, failed)
         )
         self._review_completed.wait()
 

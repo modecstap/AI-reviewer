@@ -26,7 +26,7 @@ class LaunchAgents(Requirement):
     """Run the review agents for the given property ids in parallel."""
 
     run_dir: Path
-    agent_ids: tuple[AgentDefinitionID, ...]
+    property_ids: tuple[AgentDefinitionID, ...]
 
 
 @dataclass(frozen=True)

@@ -48,11 +48,11 @@ class LaunchAgentsHandler:
             raise TypeError(f"expected LaunchAgents, got {type(message).__name__}")
         run_dir = RunDir(message.run_dir)
         try:
-            prompts = self._collect_prompts(message.agent_ids, run_dir)
+            prompts = self._collect_prompts(message.property_ids, run_dir)
         except PropertyDocsError:
             run_dir.remove()
             raise
-        if not message.agent_ids or not prompts:
+        if not message.property_ids or not prompts:
             run_dir.remove()
             raise NoAgentsError("no agents registered")
         self._run_pool(prompts, run_dir)
@@ -70,9 +70,9 @@ class LaunchAgentsHandler:
         """
         with self._factory:
             pool = AIPool()
-            for agent_id, prompt in prompts.items():
+            for property_id, prompt in prompts.items():
                 agent = self._factory.create(
-                    agent_id, prompt, run_dir.path
+                    property_id, prompt, run_dir.path
                 )
                 pool.add_agent(
                     PublishingAgent(self._broker, agent)
@@ -81,13 +81,13 @@ class LaunchAgentsHandler:
 
     def _collect_prompts(
         self,
-        agent_ids: tuple[AgentDefinitionID, ...],
+        property_ids: tuple[AgentDefinitionID, ...],
         run_dir: RunDir,
     ) -> dict[AgentDefinitionID, str]:
         """
         Build review prompts for the given property ids.
 
-        :param agent_ids: property ids to launch
+        :param property_ids: property ids to launch
         :param run_dir: run dir for prompt paths
 
         :raises PropertyDocsError: when a property's docs cannot be read
@@ -99,9 +99,11 @@ class LaunchAgentsHandler:
             for definition in self._catalog.agents()
         }
         prompts: dict[AgentDefinitionID, str] = {}
-        for agent_id in agent_ids:
-            definition = definitions.get(agent_id)
+        for property_id in property_ids:
+            definition = definitions.get(property_id)
             if definition is None:
                 continue
-            prompts[agent_id] = self._prompt_builder.build(definition, run_dir)
+            prompts[property_id] = self._prompt_builder.build(
+                definition, run_dir
+            )
         return prompts

@@ -87,9 +87,9 @@ class FakeCursorAgentFactory:
         pass
 
     def create(
-        self, agent_id: AgentDefinitionID, context: str, working_dir: Path
+        self, property_id: AgentDefinitionID, context: str, working_dir: Path
     ) -> FakeAgent:
-        return FakeAgent(agent_id, context, working_dir)
+        return FakeAgent(property_id, context, working_dir)
 
     def __enter__(self):
         return self
@@ -104,9 +104,11 @@ class BlockingFakeCursorAgentFactory(FakeCursorAgentFactory):
         self._block = block
 
     def create(
-        self, agent_id: AgentDefinitionID, context: str, working_dir: Path
+        self, property_id: AgentDefinitionID, context: str, working_dir: Path
     ) -> BlockingFakeAgent:
-        return BlockingFakeAgent(agent_id, context, working_dir, self._block)
+        return BlockingFakeAgent(
+            property_id, context, working_dir, self._block
+        )
 
 
 class FailIdFakeCursorAgentFactory(FakeCursorAgentFactory):
@@ -115,11 +117,11 @@ class FailIdFakeCursorAgentFactory(FakeCursorAgentFactory):
         self._fail_ids = fail_ids
 
     def create(
-        self, agent_id: AgentDefinitionID, context: str, working_dir: Path
+        self, property_id: AgentDefinitionID, context: str, working_dir: Path
     ) -> FakeAgent:
-        if agent_id.value in self._fail_ids:
-            return FailRunFakeAgent(agent_id, context, working_dir)
-        return FakeAgent(agent_id, context, working_dir)
+        if property_id.value in self._fail_ids:
+            return FailRunFakeAgent(property_id, context, working_dir)
+        return FakeAgent(property_id, context, working_dir)
 
 
 class MissingKeyFakeCursorAgentFactory(FakeCursorAgentFactory):
