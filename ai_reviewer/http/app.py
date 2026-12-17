@@ -9,7 +9,7 @@ from ai_reviewer.http.api import ReviewRoutes
 from ai_reviewer.http.live import ReviewRegistry
 from ai_reviewer.http.openapi import install_websocket_openapi
 from ai_reviewer.run_dir import CSS_FILE, HTML_FILE, PDF_FILE, REPORT_FILE
-from ai_reviewer.users import AccountApi
+from ai_reviewer.users import AccountApi, CONFIRM_PATH, RESET_PASSWORD_PATH
 
 
 class ReviewApp:
@@ -51,13 +51,13 @@ class ReviewApp:
         application = self._application
         application.post("/auth/register")(auth_routes.register)
         application.post("/auth/login")(auth_routes.login)
-        application.get("/auth/confirm")(auth_routes.confirm_get)
-        application.post("/auth/confirm")(auth_routes.confirm_post)
+        application.get(CONFIRM_PATH)(auth_routes.confirm_get)
+        application.post(CONFIRM_PATH)(auth_routes.confirm_post)
         application.post("/auth/resend-confirmation")(
             auth_routes.resend_confirmation,
         )
         application.post("/auth/forgot-password")(auth_routes.forgot_password)
-        application.post("/auth/reset-password")(auth_routes.reset_password)
+        application.post(RESET_PASSWORD_PATH)(auth_routes.reset_password)
         application.post("/reviews")(review_routes.create_review)
         application.websocket("/reviews/{review_id}/events")(
             review_routes.review_events,

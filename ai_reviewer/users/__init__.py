@@ -12,6 +12,7 @@ from .errors import (
     MailDeliveryFailed,
     NameAlreadyTaken,
 )
+from .paths import CONFIRM_PATH, RESET_PASSWORD_PATH
 from .settings import AccountSettings
 from .user import User
 
@@ -20,6 +21,7 @@ __all__ = [
     "AccountError",
     "AccountSettings",
     "AuthenticationFailed",
+    "CONFIRM_PATH",
     "EmailAlreadyRegistered",
     "EmailNotConfirmed",
     "InvalidCredentials",
@@ -29,5 +31,6 @@ __all__ = [
     "InvalidPassword",
     "MailDeliveryFailed",
     "NameAlreadyTaken",
+    "RESET_PASSWORD_PATH",
     "User",
 ]

@@ -1,3 +1,6 @@
+from ai_reviewer.users.paths import CONFIRM_PATH, RESET_PASSWORD_PATH
+
+
 class AccountLetters:
     """SMTP subject and body text for account messages."""
 
@@ -14,7 +17,7 @@ class AccountLetters:
         subject = "Confirm your AI-Reviewer account"
         body = (
             "Open this link to confirm your account:\n"
-            f"{public_url}/auth/confirm?token={token}"
+            f"{public_url}{CONFIRM_PATH}?token={token}"
         )
         return subject, body
 
@@ -29,7 +32,7 @@ class AccountLetters:
         """
         subject = "Reset your AI-Reviewer password"
         body = (
-            "Use this token with POST /auth/reset-password "
+            f"Use this token with POST {RESET_PASSWORD_PATH} "
             f"and your new password:\n{token}\n\n"
             "If you did not request a password reset, ignore this email."
         )

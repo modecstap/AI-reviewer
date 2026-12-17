@@ -14,6 +14,7 @@ Accounts: register, login, confirm, password reset; PostgreSQL store, SMTP, acce
 - [letters.py](../../../../ai_reviewer/users/letters.py) — SMTP subject and body text for account messages.
 - [login.py](../../../../ai_reviewer/users/login.py) — Login use case.
 - [mail.py](../../../../ai_reviewer/users/mail.py) — Outbound account email delivery.
+- [paths.py](../../../../ai_reviewer/users/paths.py) — Confirm and reset-password HTTP paths for letters and routes.
 - [password.py](../../../../ai_reviewer/users/password.py) — Password length rules, sealing, and verification.
 - [postgres.py](../../../../ai_reviewer/users/postgres.py) — PostgreSQL `users` table and account store.
 - [register.py](../../../../ai_reviewer/users/register.py) — Registration use case.
