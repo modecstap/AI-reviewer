@@ -270,15 +270,15 @@ def test_report_build_failure_keeps_run_dir(tmp_path, monkeypatch, capsys):
     live = None
     while time.monotonic() < deadline:
         live = registry.lookup(user, review_id)
-        if live is not None and not live.is_running():
+        if live is not None and not live.report_file("report.json").running:
             break
         time.sleep(0.05)
     else:
         pytest.fail("http review did not finish in time")
     assert live is not None
-    reason = live.failure_reason()
-    assert reason is not None
-    assert "boom" in reason
+    answer = live.report_file("report.json")
+    assert answer.failed_reason is not None
+    assert "boom" in answer.failed_reason
 
 
 def test_failed_agent_run_completes_without_property_file(

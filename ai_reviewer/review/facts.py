@@ -95,3 +95,28 @@ class ReviewFailed(Fact):
 
     reason: str
     run_dir: Path | None
+
+
+PIPELINE_FACTS = (
+    ArticlePrepared,
+    AgentStarted,
+    AgentSucceeded,
+    AgentFailed,
+    AgentOutputsAccepted,
+    ReportJsonWritten,
+    ReportPrintStarted,
+    ReportPrintFinished,
+    ReviewCompleted,
+    ReviewFailed,
+)
+
+
+def is_review_end(fact: Fact) -> bool:
+    """
+    Whether ``fact`` ends the review pipeline.
+
+    :param fact: delivered pipeline fact
+
+    :return: true for ``ReviewCompleted`` and ``ReviewFailed``
+    """
+    return isinstance(fact, (ReviewCompleted, ReviewFailed))

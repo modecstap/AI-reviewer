@@ -11,15 +11,10 @@ from .built_report import BuiltReport
 from .coordinator import Coordinator
 from .facts import (
     AgentFailed,
-    AgentOutputsAccepted,
-    AgentStarted,
-    AgentSucceeded,
     ArticlePrepared,
-    ReportJsonWritten,
-    ReportPrintFinished,
-    ReportPrintStarted,
+    AgentSucceeded,
+    PIPELINE_FACTS,
     ReviewCompleted,
-    ReviewFailed,
 )
 from .handlers import (
     AcceptAgentOutputsHandler,
@@ -78,18 +73,7 @@ class ReviewRun:
         broker.register(WriteReportJson, write_json)
         broker.register(PrintReport, print_report)
 
-        for fact_type in (
-            ArticlePrepared,
-            AgentStarted,
-            AgentSucceeded,
-            AgentFailed,
-            AgentOutputsAccepted,
-            ReportJsonWritten,
-            ReportPrintStarted,
-            ReportPrintFinished,
-            ReviewCompleted,
-            ReviewFailed,
-        ):
+        for fact_type in PIPELINE_FACTS:
             broker.subscribe(fact_type, run_log)
 
         for fact_type in (

@@ -2,6 +2,7 @@
 
 import logging
 from pathlib import Path
+from typing import Callable
 
 from ai_reviewer.messages import Fact
 from ai_reviewer.properties import AgentDefinitionID
@@ -12,6 +13,7 @@ from .facts import (
     AgentStarted,
     AgentSucceeded,
     ArticlePrepared,
+    PIPELINE_FACTS,
     RejectedPropertyFile,
     ReportJsonWritten,
     ReportPrintFinished,
@@ -26,6 +28,23 @@ logger = logging.getLogger(__name__)
 class RunLog:
     """Writes human-readable lines for each pipeline fact."""
 
+    def __init__(self) -> None:
+        """Build dispatch table; keys must match ``PIPELINE_FACTS`` exactly."""
+        self._handlers: dict[type[Fact], Callable[[Fact], None]] = {
+            ArticlePrepared: self._article_prepared,
+            AgentStarted: self._agent_started,
+            AgentSucceeded: self._agent_succeeded,
+            AgentFailed: self._agent_failed,
+            AgentOutputsAccepted: self._agent_outputs_accepted,
+            ReportJsonWritten: self._report_json_written,
+            ReportPrintStarted: self._report_print_started,
+            ReportPrintFinished: self._report_print_finished,
+            ReviewCompleted: self._review_completed,
+            ReviewFailed: self._review_failed,
+        }
+        if set(self._handlers) != set(PIPELINE_FACTS):
+            raise RuntimeError("RunLog handlers do not match PIPELINE_FACTS")
+
     def receive(self, message: Fact) -> None:
         """
         Log ``message`` at the appropriate level.
@@ -33,53 +52,73 @@ class RunLog:
         :param message: fact delivered by the broker
         """
         try:
-            self._emit(message)
+            handler = self._handlers.get(type(message))
+            if handler is not None:
+                handler(message)
         except Exception:
             logger.exception("run log subscriber failed for %s", type(message).__name__)
 
-    def _emit(self, message: Fact) -> None:
-        if isinstance(message, ArticlePrepared):
-            logger.info("article prepared, run_dir=%s", message.run_dir)
+    def _article_prepared(self, message: Fact) -> None:
+        if not isinstance(message, ArticlePrepared):
             return
-        if isinstance(message, AgentStarted):
-            logger.info(
-                "agent %s starting, run_dir=%s",
-                message.property_id,
-                message.run_dir,
-            )
+        logger.info("article prepared, run_dir=%s", message.run_dir)
+
+    def _agent_started(self, message: Fact) -> None:
+        if not isinstance(message, AgentStarted):
             return
-        if isinstance(message, AgentSucceeded):
-            self._log_agent_terminal(message.property_id, message.run_dir, None, message)
+        logger.info(
+            "agent %s starting, run_dir=%s",
+            message.property_id,
+            message.run_dir,
+        )
+
+    def _agent_succeeded(self, message: Fact) -> None:
+        if not isinstance(message, AgentSucceeded):
             return
-        if isinstance(message, AgentFailed):
-            self._log_agent_terminal(
-                message.property_id, message.run_dir, message.reason, message
-            )
+        self._log_agent_terminal(message.property_id, message.run_dir, None, message)
+
+    def _agent_failed(self, message: Fact) -> None:
+        if not isinstance(message, AgentFailed):
             return
-        if isinstance(message, AgentOutputsAccepted):
-            logger.info("agent outputs accepted, run_dir=%s", message.run_dir)
-            for rejected in message.rejected:
-                self._log_rejected(rejected, message.run_dir)
+        self._log_agent_terminal(
+            message.property_id, message.run_dir, message.reason, message
+        )
+
+    def _agent_outputs_accepted(self, message: Fact) -> None:
+        if not isinstance(message, AgentOutputsAccepted):
             return
-        if isinstance(message, ReportJsonWritten):
-            logger.info("report.json written, run_dir=%s", message.run_dir)
+        logger.info("agent outputs accepted, run_dir=%s", message.run_dir)
+        for rejected in message.rejected:
+            self._log_rejected(rejected, message.run_dir)
+
+    def _report_json_written(self, message: Fact) -> None:
+        if not isinstance(message, ReportJsonWritten):
             return
-        if isinstance(message, ReportPrintStarted):
-            logger.info("report print started, run_dir=%s", message.run_dir)
+        logger.info("report.json written, run_dir=%s", message.run_dir)
+
+    def _report_print_started(self, message: Fact) -> None:
+        if not isinstance(message, ReportPrintStarted):
             return
-        if isinstance(message, ReportPrintFinished):
-            logger.info("report print finished, run_dir=%s", message.run_dir)
+        logger.info("report print started, run_dir=%s", message.run_dir)
+
+    def _report_print_finished(self, message: Fact) -> None:
+        if not isinstance(message, ReportPrintFinished):
             return
-        if isinstance(message, ReviewCompleted):
-            logger.info("review completed, run_dir=%s", message.run_dir)
+        logger.info("report print finished, run_dir=%s", message.run_dir)
+
+    def _review_completed(self, message: Fact) -> None:
+        if not isinstance(message, ReviewCompleted):
             return
-        if isinstance(message, ReviewFailed):
-            logger.info(
-                "review failed, reason=%s, run_dir=%s",
-                message.reason,
-                message.run_dir,
-            )
+        logger.info("review completed, run_dir=%s", message.run_dir)
+
+    def _review_failed(self, message: Fact) -> None:
+        if not isinstance(message, ReviewFailed):
             return
+        logger.info(
+            "review failed, reason=%s, run_dir=%s",
+            message.reason,
+            message.run_dir,
+        )
 
     def _log_agent_terminal(
         self,

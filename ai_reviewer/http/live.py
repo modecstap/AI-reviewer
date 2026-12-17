@@ -3,6 +3,7 @@
 import logging
 import threading
 import uuid
+from dataclasses import dataclass
 from pathlib import Path
 from queue import SimpleQueue
 
@@ -11,16 +12,10 @@ from ai_reviewer.http.events import FactJson
 from ai_reviewer.users import User
 from ai_reviewer.messages import Fact
 from ai_reviewer.review.facts import (
-    AgentFailed,
-    AgentOutputsAccepted,
-    AgentStarted,
-    AgentSucceeded,
-    ArticlePrepared,
-    ReportJsonWritten,
-    ReportPrintFinished,
-    ReportPrintStarted,
+    PIPELINE_FACTS,
     ReviewCompleted,
     ReviewFailed,
+    is_review_end,
 )
 from ai_reviewer.review.requirements import ReviewArticle
 from ai_reviewer.review.run import ReviewRun
@@ -30,18 +25,15 @@ logger = logging.getLogger(__name__)
 
 SOCKET_CLOSE = object()
 
-_PIPELINE_FACT_TYPES = (
-    ArticlePrepared,
-    AgentStarted,
-    AgentSucceeded,
-    AgentFailed,
-    AgentOutputsAccepted,
-    ReportJsonWritten,
-    ReportPrintStarted,
-    ReportPrintFinished,
-    ReviewCompleted,
-    ReviewFailed,
-)
+
+@dataclass(frozen=True)
+class ReportFileAnswer:
+    """Result of resolving one report artifact for a live review."""
+
+    running: bool = False
+    failed_reason: str | None = None
+    path: Path | None = None
+
 
 class _LiveFactSubscriber:
     """Buffers serialized facts and pushes them to attached socket queues."""
@@ -72,11 +64,12 @@ class _LiveFactSubscriber:
 
     def _deliver(self, message: Fact) -> None:
         payload = self._serializer.object(message, self._live.review_id)
+        ended = is_review_end(message)
         close_after = False
         with self._live._lock:
-            self._live._facts.append(payload)
+            self._live._facts.append((payload, ended))
             self._live._remember_run_dir(message)
-            close_after = self._live._remember_terminal(message)
+            close_after = self._live._remember_end(message)
             queues = list(self._live._queues)
             for queue in queues:
                 queue.put(payload)
@@ -98,11 +91,10 @@ class LiveReview:
         self._review_id = review_id
         self._owner_id = owner_id
         self._lock = threading.Lock()
-        self._facts: list[dict] = []
+        self._facts: list[tuple[dict, bool]] = []
         self._queues: list[SimpleQueue] = []
         self._run_dir: Path | None = None
-        self._terminal: str | None = None
-        self._failure_reason: str | None = None
+        self._end_fact: ReviewCompleted | ReviewFailed | None = None
 
     @property
     def review_id(self) -> str:
@@ -114,18 +106,22 @@ class LiveReview:
         """Authenticated user id that may access this review."""
         return self._owner_id
 
-    def attach_socket(self, queue: SimpleQueue) -> list[dict]:
+    def attach_socket(
+        self,
+        queue: SimpleQueue,
+    ) -> tuple[list[dict], bool]:
         """
         Register a socket queue and return facts already published.
 
         :param queue: thread-safe queue for live JSON objects
 
-        :return: snapshot of buffered facts in pipeline order
+        :return: buffered payloads and whether a terminal fact was already stored
         """
         with self._lock:
-            snapshot = list(self._facts)
+            snapshot = [payload for payload, _ in self._facts]
+            already_ended = any(ended for _, ended in self._facts)
             self._queues.append(queue)
-        return snapshot
+        return snapshot, already_ended
 
     def detach_socket(self, queue: SimpleQueue) -> None:
         """
@@ -139,50 +135,35 @@ class LiveReview:
             except ValueError:
                 pass
 
-    def is_running(self) -> bool:
-        """Whether the pipeline has not yet reached a terminal fact."""
-        with self._lock:
-            return self._terminal is None
-
-    def failure_reason(self) -> str | None:
+    def report_file(self, report_name: str) -> ReportFileAnswer:
         """
-        Failure reason after ``ReviewFailed``.
-
-        :return: reason when the review failed, else ``None``
-        """
-        with self._lock:
-            if self._terminal != "failed":
-                return None
-            return self._failure_reason
-
-    def report_file_path(self, report_name: str) -> Path | None:
-        """
-        Resolve a report artifact path after successful completion.
+        Resolve one report artifact from pipeline end state.
 
         :param report_name: one of ``report.json``, ``report.html``,
             ``report.css``, ``report.pdf``
 
-        :return: absolute path when completed and known, else ``None``
+        :return: running, failed, ready path, or absent
         """
-        if report_name not in REPORT_FILES:
-            return None
         with self._lock:
-            if self._terminal != "completed" or self._run_dir is None:
-                return None
-            return self._run_dir / report_name
+            if self._end_fact is None:
+                return ReportFileAnswer(running=True)
+            if isinstance(self._end_fact, ReviewFailed):
+                return ReportFileAnswer(failed_reason=self._end_fact.reason)
+            if (
+                report_name in REPORT_FILES
+                and self._run_dir is not None
+            ):
+                return ReportFileAnswer(path=self._run_dir / report_name)
+            return ReportFileAnswer()
 
     def _remember_run_dir(self, message: Fact) -> None:
         run_dir = getattr(message, "run_dir", None)
         if run_dir is not None:
             self._run_dir = Path(run_dir)
 
-    def _remember_terminal(self, message: Fact) -> bool:
-        if isinstance(message, ReviewCompleted):
-            self._terminal = "completed"
-            return True
-        if isinstance(message, ReviewFailed):
-            self._terminal = "failed"
-            self._failure_reason = message.reason
+    def _remember_end(self, message: Fact) -> bool:
+        if isinstance(message, (ReviewCompleted, ReviewFailed)):
+            self._end_fact = message
             return True
         return False
 
@@ -245,7 +226,7 @@ class ReviewRegistry:
     ) -> None:
         review = ReviewRun()
         subscriber = _LiveFactSubscriber(live, FactJson())
-        for fact_type in _PIPELINE_FACT_TYPES:
+        for fact_type in PIPELINE_FACTS:
             review.broker.subscribe(fact_type, subscriber)
         output_dir = self._output_root / user.id
         try:

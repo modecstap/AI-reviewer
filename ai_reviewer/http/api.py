@@ -14,8 +14,6 @@ from ai_reviewer.http.live import SOCKET_CLOSE, LiveReview, ReviewRegistry
 from ai_reviewer.run_dir import CSS_FILE, HTML_FILE, PDF_FILE, REPORT_FILE
 from ai_reviewer.users import User
 
-_TERMINAL_FACT_TYPES = frozenset({"ReviewCompleted", "ReviewFailed"})
-
 _REPORT_CONTENT_TYPES = {
     REPORT_FILE: "application/json",
     PDF_FILE: "application/pdf",
@@ -78,9 +76,15 @@ class ReviewRoutes:
             await websocket.close(code=4404)
             return
         queue = SimpleQueue()
-        snapshot = live.attach_socket(queue)
+        snapshot, already_ended = live.attach_socket(queue)
         try:
-            await self._stream_events(websocket, live, queue, snapshot)
+            await self._stream_events(
+                websocket,
+                live,
+                queue,
+                snapshot,
+                already_ended,
+            )
         finally:
             live.detach_socket(queue)
 
@@ -162,19 +166,21 @@ class ReviewRoutes:
         live = self._registry.lookup(user, review_id)
         if live is None:
             raise HTTPException(status_code=404)
-        if live.is_running():
+        answer = live.report_file(report_name)
+        if answer.running:
             return JSONResponse(
                 {"reason": "review is still running"},
                 status_code=409,
             )
-        reason = live.failure_reason()
-        if reason is not None:
-            return JSONResponse({"reason": reason}, status_code=409)
-        path = live.report_file_path(report_name)
-        if path is None:
+        if answer.failed_reason is not None:
+            return JSONResponse(
+                {"reason": answer.failed_reason},
+                status_code=409,
+            )
+        if answer.path is None:
             raise HTTPException(status_code=404)
         media_type = _REPORT_CONTENT_TYPES[report_name]
-        return FileResponse(path, media_type=media_type)
+        return FileResponse(answer.path, media_type=media_type)
 
     async def _stream_events(
         self,
@@ -182,6 +188,7 @@ class ReviewRoutes:
         live: LiveReview,
         queue: SimpleQueue,
         snapshot: list[dict],
+        already_ended: bool,
     ) -> None:
         """
         Send replayed facts, then live ones until the server closes the socket.
@@ -190,10 +197,11 @@ class ReviewRoutes:
         :param live: review that owns the queue
         :param queue: socket queue from ``attach_socket``
         :param snapshot: facts already published before attach
+        :param already_ended: whether a terminal fact was already buffered
         """
         for payload in snapshot:
             await websocket.send_text(json.dumps(payload))
-        if snapshot and snapshot[-1]["type"] in _TERMINAL_FACT_TYPES:
+        if already_ended:
             await websocket.close(code=1000)
             return
         while True:
