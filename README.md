@@ -51,10 +51,11 @@ The project ships as a CLI and an HTTP API on FastAPI. The full spec of the file
    cd AI-reviewer
    ```
 
-2. Install the dependencies:
+2. Go to the project directory and install:
 
    ```sh
-   pip install -r requirements.txt
+   cd ai_reviewer
+   pip install -e .[dev]
    ```
 
 3. On Windows, install Pango for WeasyPrint:
@@ -70,7 +71,7 @@ The project ships as a CLI and an HTTP API on FastAPI. The full spec of the file
 
 ## Running
 
-Set `CURSOR_API_KEY` and run the CLI from the repo root:
+Set `CURSOR_API_KEY` and run the CLI from `ai_reviewer/`:
 
 ```sh
 python -m ai_reviewer.cmd.review <article.docx> <output_dir>
@@ -79,13 +80,11 @@ python -m ai_reviewer.cmd.review <article.docx> <output_dir>
 - `<article.docx>` — path to the article.
 - `<output_dir>` — dir for the numbered run dirs; the run writes to a new `<output_dir>/<N>/`.
 
-Run the command from the repo root: the CLI reads `properties/` relative to the working directory.
-
 On success, the CLI prints the path of the new run dir and exits with code `0`. On an expected failure, it prints `error: <message>` to stderr and exits with code `1`.
 
 ### HTTP API
 
-Apply the database schema once (from the repo root, with `AI_REVIEWER_DATABASE_URL` set):
+Apply the database schema once (from `ai_reviewer/`, with `AI_REVIEWER_DATABASE_URL` set):
 
 ```sh
 alembic upgrade head
@@ -127,28 +126,30 @@ The full spec of all run dir files is in [.agents/docs/purpose.md](.agents/docs/
 ## Project structure
 
 ```text
-ai_reviewer/            Python package
-  main.py               thin CLI: argparse, ReviewError, prints the run dir
-  errors.py             ReviewError: base of expected fatal review failures
-  review/               one run: catalog → article markup → agents → report.json → HTML/CSS/PDF
-  article/              Chapter and the article.txt format
-  splitter/             .docx to chapters
-  properties/           catalog of properties/: agent definitions, type numbers, translations
-  claims/               Claim and the <property>.json parser
-  ai_pool/              AIPool: runs one agent per property in parallel in a new run dir
-    cursor/             Cursor SDK adapter
-  report/               builds the report and owns the report.json format
-    printer/            renders the report as HTML/CSS/PDF
-  run_dir/              run dir files: numbering, reading, writing
-  users/                accounts: PostgreSQL store, SMTP, HS256 access tokens
-  http/                 FastAPI transport: auth and review routes, in-memory reviews
-properties/             one dir per property
-  <property>/
-    instruction.md      prompt for the review agent of the property
-    reference.md        criteria handbook: Definition, Assessment questions, numbered type titles under Violation types (including Other). Not per-type examples or fix recipes
-  IO-structure.md       shared input/output contract of all agents
-  translation/          property and type names per language (not a property)
-tests/                  pytest tests
+ai_reviewer/            project root (pyproject.toml, tests, alembic, properties/)
+  ai_reviewer/          Python package
+    main.py             thin CLI: argparse, ReviewError, prints the run dir
+    errors.py           ReviewError: base of expected fatal review failures
+    review/             one run: catalog → article markup → agents → report.json → HTML/CSS/PDF
+    catalog/            reads properties/: agent definitions, type numbers, translations
+    article/            Chapter and the article.txt format
+    splitter/           .docx to chapters
+    claims/             Claim and the <property>.json parser
+    ai_pool/            AIPool: runs one agent per property in parallel in a new run dir
+      cursor/           Cursor SDK adapter
+    report/             builds the report and owns the report.json format
+      printer/          renders the report as HTML/CSS/PDF
+    run_dir/            run dir files: numbering, reading, writing
+    users/              accounts: PostgreSQL store, SMTP, HS256 access tokens
+    http/               FastAPI transport: auth and review routes, in-memory reviews
+  properties/           one dir per property
+    <property>/
+      instruction.md    prompt for the review agent of the property
+      reference.md      criteria handbook
+    IO-structure.md     shared input/output contract of all agents
+    translation/        property and type names per language (not a property)
+  tests/                pytest tests
+docker-compose.yml      HTTP API, PostgreSQL, Mailpit (git repo root)
 .agents/docs/           agent-facing docs
 ```
 
@@ -174,13 +175,13 @@ The HTTP process exits at startup with `error: missing …` if any required HTTP
 
 Other settings:
 
-- The model is hard-coded as `MODEL` in `ai_reviewer/review/run.py` (`composer-2.5`). Edit it there to use another model.
-- The CLI and HTTP server read `properties/` relative to the working directory, so start them from the repo root.
+- The model is hard-coded as `MODEL` in `ai_reviewer/ai_reviewer/review/run.py`. Edit it there to use another model.
+- The CLI and HTTP server resolve `properties/` from the installed project layout (`pip install -e .` from `ai_reviewer/`).
 
 To add a property:
 
-1. Create `properties/<id>/`. The dir name is the property id, used in `<id>.json` and as the key in `report.json`.
-2. Add `instruction.md` — the prompt for the review agent. Follow the shared contract in [properties/IO-structure.md](properties/IO-structure.md).
+1. Create `ai_reviewer/properties/<id>/`. The dir name is the property id, used in `<id>.json` and as the key in `report.json`.
+2. Add `instruction.md` — the prompt for the review agent. Follow the shared contract in [properties/IO-structure.md](ai_reviewer/properties/IO-structure.md).
 3. Add `reference.md` — the criteria handbook. List violation types as `### N.` headings under `## Violation types`; `N` is the type number. Headings are titles only (no per-type body). The last type is Other.
 4. Optional: add Russian names of the property and its types to `properties/translation/ru.json`. Without a translation, the report prints the original name.
 
@@ -188,7 +189,7 @@ Every subdir of `properties/` with both `instruction.md` and `reference.md` is a
 
 ## Testing
 
-Run the tests from the repo root:
+Run the tests from `ai_reviewer/`:
 
 ```sh
 python -m pytest

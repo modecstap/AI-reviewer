@@ -1,0 +1,11 @@
+.git
+.idea
+.venv
+**/__pycache__
+**/*.pyc
+*.egg-info
+.pytest_cache
+.agents/plans
+tests/temp_output
+tests/data
+output

@@ -1,0 +1,98 @@
+from pathlib import Path
+
+from ai_reviewer.article import MarkedArticle
+from ai_reviewer.claims import Claim
+from ai_reviewer.catalog import AgentDefinitionID
+from .layout import RunDirs
+from .property_file import PropertyFile
+from .reader import RunDirReader
+
+
+class RunDir:
+    """Handle of one review run ``<output_dir>/<N>/``."""
+
+    def __init__(
+        self,
+        path: Path,
+        layout: RunDirs | None = None,
+        reader: RunDirReader | None = None,
+        property_file: PropertyFile | None = None,
+    ) -> None:
+        """
+        Wrap an on-disk run dir.
+
+        :param path: run dir ``<output_dir>/<N>/``
+        :param layout: file naming for this run dir; default when omitted
+        :param reader: run dir reader; default when omitted
+        :param property_file: property output acceptance; default when omitted
+        """
+        self._path = path
+        self._layout = layout or RunDirs()
+        self._reader = reader or RunDirReader()
+        self._property_file = property_file or PropertyFile()
+
+    @property
+    def path(self) -> Path:
+        """Filesystem location of the run, for CLI, tests and agent workspace."""
+        return self._path
+
+    def remove(self) -> None:
+        """Remove the run dir of a failed run; only log if removal fails."""
+        self._layout.remove(self._path)
+
+    def article_file(self) -> Path:
+        """Path of ``article.txt`` in this run dir."""
+        return self._layout.article_file(self._path)
+
+    def property_file(self, property_id: AgentDefinitionID) -> Path:
+        """Path of ``<property_id>.json`` in this run dir."""
+        return self._layout.property_file(self._path, property_id)
+
+    def remove_property_file(self, property_id: AgentDefinitionID) -> None:
+        """
+        Remove one property output file from this run dir.
+
+        :param property_id: property whose ``<id>.json`` is removed
+        """
+        self._property_file.remove(self.property_file(property_id))
+
+    def check_property_file(self, property_id: AgentDefinitionID) -> str | None:
+        """
+        Validate one property output file.
+
+        :param property_id: property whose file is checked
+
+        :return: rejection reason, or ``None`` when the file is valid
+        """
+        return self._property_file.check(self.property_file(property_id))
+
+    def read_article(self) -> MarkedArticle:
+        """
+        Read ``article.txt`` of this run dir.
+
+        :raises RunDirReadError: when the run dir or ``article.txt`` cannot
+            be read
+
+        :return: the article with paragraph texts, chapters in document order
+        """
+        return self._reader.read_article(self._path)
+
+    def read_claims(self) -> dict[AgentDefinitionID, list[Claim]]:
+        """
+        Read the claims of every property file; skip broken files.
+
+        :raises RunDirReadError: when the run dir cannot be listed
+
+        :return: claims by property id, files sorted by path
+        """
+        return self._reader.read_claims(self._path)
+
+    def read_report_text(self) -> str:
+        """
+        Read ``report.json`` of this run dir as UTF-8 text.
+
+        :raises RunDirReadError: when the file cannot be read
+
+        :return: the file text
+        """
+        return self._reader.read_report_text(self._path)

@@ -1,0 +1,60 @@
+[
+  {
+    "place": {
+      "chapter": "комплексные архивно-археологические исследования",
+      "paragraph": 23
+    },
+    "quote": "Таким образом, городище Симоново возникло и прекратило своё существование в первый раз в ранний период бытования жизни на городище у д. Никулино. Второй раз на выявленном городище и прилегающем к нему селищу жизнь возникла вместе (или немного позже) со временем строительства городища у д. Калединовка. После прекращения существования городища у д. Калединовки и возрождения жизни на городище у д. Никулино, городище и селище у д. Симоново продолжали бытовать и во второй половине XII – XIII в.",
+    "types": [
+      {
+        "number": 1,
+        "name": "Hypothesis stated as established fact"
+      },
+      {
+        "number": 4,
+        "name": "Single explanation where several are possible"
+      }
+    ],
+    "problem": "Фазы возникновения, прекращения и возобновления жизни на городище и селище у д. Симоново описаны как установленная хронологическая последовательность, синхронизированная с этапами бытования городищ у д. Никулино и д. Калединовка, хотя в работе датированы только отдельные находки на этих памятниках и не проводилось сопоставления стратиграфии или фиксации одновременного прекращения и возобновления обитания; альтернативные соотношения хронологий не исключены.",
+    "corrections": [
+      "Таким образом, на городище и селище у д. Симоново зафиксированы материалы, датируемые ранним железным веком (с осторожной атрибуцией отдельных фрагментов в шурфе 1) и концом XI – XIII в. Сопоставление этих фаз с периодами бытования городищ у д. Никулино и д. Калединовка остаётся гипотезой: в исследовании не установлена ни одновременность их возникновения и прекращения, ни причинная связь между ними.",
+      "Данные разведок у д. Симоново согласуются с предположением о двух эпохах использования укреплённого поселения и о существовании рядом селища во второй половине XII – XIII в., однако вывод о том, что первый цикл жизни городища Симоново совпал с ранним этапом городища у д. Никулино, а второй — со временем городища у д. Калединовка, из этих данных не следует."
+    ]
+  },
+  {
+    "place": {
+      "chapter": "Литература",
+      "paragraph": 13
+    },
+    "quote": "Памятник археологии по итогам сборов с площадки, шурфа и зачистки обнажения вала был датирован ранним железным веком и древнерусским временем.",
+    "types": [
+      {
+        "number": 8,
+        "name": "Abstract strengthens the conclusion"
+      }
+    ],
+    "problem": "В резюме датировка памятника ранним железным веком подана как итог исследования в той же определённости, что и древнерусский период, тогда как в тексте отнесение лепной керамики из шурфа 1 к раннему железному веку сформулировано с осторожностью и не эквивалентно установлению возраста всего городища.",
+    "corrections": [
+      "Памятник археологии по итогам сборов с площадки, шурфа и зачистки обнажения вала сопровождается керамикой, которую по аналогиям относят к раннему железному веку (с осторожностью — для отдельных лепных фрагментов в шурфе 1) и к XII–XIII вв.; возраст укреплённого поселения в целом в работе прямо не установлен.",
+      "По итогам сборов с площадки, шурфа и зачистки обнажения вала на городище зафиксированы находки, совместимые с ранним железным веком и древнерусским временем; для раннего железного века в тексте статьи использована осторожная атрибуция отдельных фрагментов."
+    ]
+  },
+  {
+    "place": {
+      "chapter": "(Zaoksky District, Tula Region)_ Comprehensive Archival and Archaeological Studies",
+      "paragraph": 1
+    },
+    "quote": "On the basis of surface collection from the site, a test pit, and the cleaning of an exposed section of the rampart, the monument was dated to the Early Iron Age and to the Old Rus' period.",
+    "types": [
+      {
+        "number": 8,
+        "name": "Abstract strengthens the conclusion"
+      }
+    ],
+    "problem": "The English abstract presents dating of the monument to the Early Iron Age as a firm outcome of the fieldwork, whereas the Russian text treats attribution of Early Iron Age molded pottery from test pit 1 cautiously and does not equate these finds with establishing the hillfort’s overall date.",
+    "corrections": [
+      "On the basis of surface collection from the site, a test pit, and the cleaning of an exposed section of the rampart, pottery comparable to the Early Iron Age (cautiously, for individual molded fragments in test pit 1) and to the 12th–13th centuries was recorded; the overall age of the fortified settlement was not directly established in the study.",
+      "Surface collection, a test pit, and cleaning of an exposed section of the rampart yielded finds compatible with the Early Iron Age and the Old Rus' period; in the article, Early Iron Age attribution of some fragments is explicitly cautious."
+    ]
+  }
+]

@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ai_reviewer
+      POSTGRES_PASSWORD: ai_reviewer
+      POSTGRES_DB: ai_reviewer
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_reviewer -d ai_reviewer"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Reviews fail without a real key; set in .env or the shell before `docker compose up`.
+      CURSOR_API_KEY: ${CURSOR_API_KEY:-}
+      AI_REVIEWER_DATABASE_URL: postgresql+psycopg://ai_reviewer:ai_reviewer@db:5432/ai_reviewer
+      AI_REVIEWER_OUTPUT_DIR: /data/output
+      AI_REVIEWER_JWT_SECRET: ${AI_REVIEWER_JWT_SECRET:-dev-change-me}
+      AI_REVIEWER_PUBLIC_URL: ${AI_REVIEWER_PUBLIC_URL:-http://localhost:8000}
+      AI_REVIEWER_SMTP_HOST: mailpit
+      AI_REVIEWER_SMTP_PORT: 1025
+      AI_REVIEWER_SMTP_USERNAME: dev
+      AI_REVIEWER_SMTP_PASSWORD: dev
+      AI_REVIEWER_SMTP_FROM: ${AI_REVIEWER_SMTP_FROM:-noreply@localhost}
+    volumes:
+      - review_output:/data/output
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+volumes:
+  postgres_data:
+  review_output:
